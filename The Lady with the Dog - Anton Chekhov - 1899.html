@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wanita dengan Anjing Kecilnya - Interactive Story</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Merriweather:ital,wght@0,300;0,700;1,300&display=swap');
+        .font-inter { font-family: 'Inter', sans-serif; }
+        .font-serif-body { font-family: 'Merriweather', serif; }
+        
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Kustomisasi Range Slider (Volume) */
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; background: #f59e0b; cursor: pointer; margin-top: -6px; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: #374151; border-radius: 2px; }
+        input[type=range]:focus { outline: none; }
+
+        #story-container { transition: width 0.5s ease, height 0.5s ease, max-width 0.5s ease, border-radius 0.5s ease; }
+
+        @keyframes slowZoom { 0% { transform: scale(1); } 100% { transform: scale(1.1); } }
+        @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-10px); } }
+        .idle-zoom { animation: slowZoom 25s alternate infinite ease-in-out; }
+        .idle-float { animation: float 6s ease-in-out infinite; }
+
+        .layer-anim { transition-property: opacity, transform, filter; transition-timing-function: cubic-bezier(0.25, 1, 0.5, 1); }
+        .state-visible { opacity: 1; transform: translate(0, 0) scale(1); filter: blur(0) brightness(1); }
+
+        /* --- Directional Text Swipe --- */
+        .out-left-text { opacity: 0; transform: translateX(-100%); transition-duration: 0.3s; }
+        .out-right-text { opacity: 0; transform: translateX(100%); transition-duration: 0.3s; }
+        .in-right-text { opacity: 0; transform: translateX(100%); transition-duration: 0.5s; }
+        .in-left-text { opacity: 0; transform: translateX(-100%); transition-duration: 0.5s; }
+
+        /* --- Mood-Based Text Animations --- */
+        .out-mood-slide { opacity: 0; transform: translateY(-30px); transition-duration: 0.4s; }
+        .out-mood-blur { opacity: 0; filter: blur(15px); transform: scale(1.05); transition-duration: 0.5s; }
+        .out-mood-dark { opacity: 0; filter: brightness(0); transform: scale(1.02); transition-duration: 0.5s; }
+        @keyframes glitchOut {
+            0% { transform: translate(0) scale(1); opacity: 1; }
+            20% { transform: translate(-8px, 4px) scale(1.02); opacity: 0.8; filter: hue-rotate(90deg); }
+            40% { transform: translate(8px, -4px) scale(0.98); opacity: 0.9; }
+            60% { transform: translate(-4px, 8px) scale(1.05); opacity: 0.5; filter: hue-rotate(-90deg); }
+            80% { transform: translate(4px, -8px) scale(0.95); opacity: 0.2; }
+            100% { transform: translate(0) scale(1.1); opacity: 0; filter: blur(5px); }
+        }
+        .out-mood-shake { animation: glitchOut 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
+        .in-mood-slide { opacity: 0; transform: translateY(30px); transition-duration: 0.6s; }
+        .in-mood-blur { opacity: 0; filter: blur(15px); transform: scale(0.95); transition-duration: 0.8s; }
+        .in-mood-dark { opacity: 0; filter: brightness(0); transform: scale(0.98); transition-duration: 0.8s; }
+        .in-mood-shake { opacity: 0; transform: scale(1.15) translateY(10px); filter: blur(2px); transition-duration: 0.5s; }
+
+        /* =========================================================================
+           === DUAL-STAGING ICON INTERACTION CSS ===
+           ========================================================================= */
+        .icon-trans { transition: all 0.5s cubic-bezier(0.25, 1, 0.5, 1); }
+        .icon-center { transform: translate(0,0) scale(1) rotate(0deg); opacity: 1; filter: blur(0) brightness(1) contrast(1); }
+        
+        .icon-push-out-left { transform: translateX(-150%) scale(0.6) rotate(-45deg); opacity: 0; }
+        .icon-push-in-right { transform: translateX(150%) scale(0.6) rotate(45deg); opacity: 0; }
+        .icon-push-out-right { transform: translateX(150%) scale(0.6) rotate(45deg); opacity: 0; }
+        .icon-push-in-left { transform: translateX(-150%) scale(0.6) rotate(-45deg); opacity: 0; }
+        
+        .icon-morph-out { transform: scale(1.5) rotate(180deg); filter: blur(8px); opacity: 0; }
+        .icon-morph-in { transform: scale(0.5) rotate(-180deg); filter: blur(8px); opacity: 0; }
+        
+        .icon-smash-out { transform: scale(0.2); opacity: 0; filter: contrast(3) brightness(2); }
+        .icon-smash-in { transform: scale(2.5); opacity: 0; filter: contrast(3) brightness(2); }
+
+        .icon-dark-out { transform: translateY(30px); opacity: 0; filter: brightness(0) blur(4px); }
+        .icon-dark-in { transform: translateY(-30px); opacity: 0; filter: brightness(0) blur(4px); }
+
+    </style>
+</head>
+<body class="bg-gray-950 flex items-center justify-center min-h-screen font-sans select-none overflow-hidden m-0 p-4">
+
+    <!-- GLOBAL SETTING CONTAINER -->
+    <div id="story-container" class="relative bg-black rounded-2xl shadow-2xl overflow-hidden cursor-pointer transition-all duration-1000 opacity-0 scale-95 flex-shrink-0">
+        
+        <!-- 1. LAYER BACKGROUND -->
+        <div id="layer-bg-wrapper" class="absolute inset-0 overflow-hidden z-0">
+            <div id="layer-bg" class="absolute inset-0 transition-colors duration-[1.5s] ease-in-out bg-gray-950 idle-zoom origin-center"></div>
+        </div>
+
+        <!-- 2. LAYER STRIPES DYNAMIC 3D (Berada di atas BG, di bawah Teks/Icon) -->
+        <div id="layer-stripes" class="absolute inset-0 overflow-hidden pointer-events-none z-[5]" style="perspective: 1000px; transform-style: preserve-3d;">
+            <!-- Stripes di-generate via JavaScript -->
+        </div>
+
+        <!-- 3. CONTENT WRAPPER -->
+        <div id="content-wrapper" class="absolute inset-0">
+            <!-- Overlay khusus Title / Ending -->
+            <div id="layer-overlay" class="absolute inset-0 z-30 flex flex-col items-center justify-center py-8 px-4 text-center bg-black/40 backdrop-blur-sm transition-all duration-500 opacity-0 pointer-events-none hidden">
+                <!-- Konten Title/Ending diisi via JS -->
+            </div>
+
+            <!-- LAYER ICON (30% Atas) -->
+            <div id="layer-icon" class="absolute top-0 left-0 w-full h-[30%] z-10 pointer-events-none layer-anim state-visible hidden">
+                <!-- Wrapper Posisi Kiri, Tengah, Kanan yang Meluncur Halus -->
+                <div id="icon-position-wrapper" class="absolute transition-all duration-[1.2s] ease-in-out" style="top: 50%; left: 50%; transform: translate(-50%, -50%);">
+                    <!-- Lingkaran Icon yang Bergerak Naik-Turun (Idle Float) -->
+                    <div id="icon-inner" class="idle-float p-5 sm:p-6 rounded-full bg-black/30 backdrop-blur-md shadow-lg transition-colors duration-500 overflow-hidden relative w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center">
+                        <div id="icon-outgoing" class="absolute inset-0 flex items-center justify-center icon-trans icon-center"></div>
+                        <div id="icon-incoming" class="absolute inset-0 flex items-center justify-center icon-trans opacity-0"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- LAYER TEXT (70% Bawah) -->
+            <div id="layer-text" class="absolute bottom-0 left-0 w-full h-[70%] px-6 sm:px-8 pb-10 pt-2 z-20 pointer-events-none layer-anim state-visible hidden">
+                <div id="text-container-bounds" class="w-full h-full flex items-center justify-center overflow-hidden">
+                    <div id="text-content" class="font-serif-body leading-relaxed drop-shadow-md text-center w-full transition-all duration-500"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MENUS & INDICATORS -->
+        <div id="nav-menu-container" class="absolute top-4 right-4 z-50 flex flex-col items-end">
+            <!-- Tombol Menu: Opacity dikendalikan dinamis jika icon meluncur ke kanan -->
+            <button id="menu-btn" class="bg-black/40 hover:bg-black/60 text-white/90 text-xs font-semibold tracking-widest px-4 py-2 rounded-full backdrop-blur-md transition-opacity duration-500 flex items-center justify-center shadow-lg border border-white/10 min-w-[3rem] opacity-0" onclick="toggleMenu(event)">
+                1 / 1
+            </button>
+
+            <!-- MENU DROPDOWN -->
+            <div id="menu-dropdown" class="hidden mt-2 w-[260px] bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-xl p-3 shadow-2xl flex flex-col gap-1 max-h-[80vh] overflow-y-auto hide-scrollbar pointer-events-auto">
+                <div>
+                    <button onclick="toggleAccordion('navigasi')" class="w-full flex items-center justify-between text-[11px] text-gray-300 hover:text-white hover:bg-white/5 p-2 rounded-lg transition-colors font-bold uppercase tracking-wider">
+                        <span class="flex items-center gap-2"><i data-lucide="book-open" class="w-3.5 h-3.5"></i> Navigasi</span>
+                        <i data-lucide="chevron-down" id="chevron-navigasi" class="w-4 h-4 transition-transform duration-300"></i>
+                    </button>
+                    <div id="accordion-navigasi" class="hidden p-2 pt-1 flex flex-col gap-2">
+                        <div class="flex gap-2">
+                            <button onclick="goToPage(0)" class="flex-1 bg-white/5 hover:bg-white/15 text-xs text-gray-200 py-1.5 rounded transition-colors border border-white/5">Awal</button>
+                            <button onclick="goToPage(flattenedStory.length - 1)" class="flex-1 bg-white/5 hover:bg-white/15 text-xs text-gray-200 py-1.5 rounded transition-colors border border-white/5">Akhir</button>
+                        </div>
+                        <div class="flex gap-2 items-center">
+                            <span class="text-xs text-gray-400">Ke:</span>
+                            <input type="number" id="jump-input" placeholder="#" class="w-full bg-black/50 border border-gray-700 rounded px-2 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500 text-center" min="1">
+                            <button onclick="handleJump()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-3 py-1.5 rounded transition-colors">GO</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="h-px w-full bg-white/10 my-1"></div>
+                
+                <div>
+                    <button onclick="toggleAccordion('rasio')" class="w-full flex items-center justify-between text-[11px] text-gray-300 hover:text-white hover:bg-white/5 p-2 rounded-lg transition-colors font-bold uppercase tracking-wider">
+                        <span class="flex items-center gap-2"><i data-lucide="monitor" class="w-3.5 h-3.5"></i> Rasio Konten</span>
+                        <i data-lucide="chevron-down" id="chevron-rasio" class="w-4 h-4 transition-transform duration-300"></i>
+                    </button>
+                    <div id="accordion-rasio" class="hidden p-2 pt-1 grid grid-cols-2 gap-2">
+                        <button onclick="setRatio('1:1')" class="bg-white/5 hover:bg-white/15 text-xs text-gray-200 py-1.5 rounded transition-colors flex justify-center items-center gap-1.5 border border-white/5"><i data-lucide="square" class="w-3 h-3 opacity-70"></i> 1:1</button>
+                        <button onclick="setRatio('9:16')" class="bg-white/5 hover:bg-white/15 text-xs text-gray-200 py-1.5 rounded transition-colors flex justify-center items-center gap-1.5 border border-white/5"><i data-lucide="smartphone" class="w-3 h-3 opacity-70"></i> 9:16</button>
+                        <button onclick="setRatio('16:9')" class="bg-white/5 hover:bg-white/15 text-xs text-gray-200 py-1.5 rounded transition-colors flex justify-center items-center gap-1.5 border border-white/5"><i data-lucide="monitor" class="w-3 h-3 opacity-70"></i> 16:9</button>
+                        <button onclick="setRatio('fleksibel')" class="bg-amber-600/10 hover:bg-amber-600/30 text-xs text-amber-400 py-1.5 rounded transition-colors flex justify-center items-center gap-1.5 border border-amber-500/20"><i data-lucide="maximize" class="w-3 h-3"></i> Full</button>
+                    </div>
+                </div>
+                
+                <div class="h-px w-full bg-white/10 my-1"></div>
+                
+                <div>
+                    <button onclick="toggleAccordion('ukuran')" class="w-full flex items-center justify-between text-[11px] text-gray-300 hover:text-white hover:bg-white/5 p-2 rounded-lg transition-colors font-bold uppercase tracking-wider">
+                        <span class="flex items-center gap-2"><i data-lucide="type" class="w-3.5 h-3.5"></i> Ukuran Teks</span>
+                        <i data-lucide="chevron-down" id="chevron-ukuran" class="w-4 h-4 transition-transform duration-300"></i>
+                    </button>
+                    <div id="accordion-ukuran" class="hidden p-2 pt-1 flex flex-col gap-2">
+                        <label class="flex items-center gap-2 text-[10px] text-amber-400 cursor-pointer mb-1 uppercase font-bold tracking-wider hover:text-amber-300 transition-colors">
+                            <input type="checkbox" id="auto-font-toggle" checked onchange="toggleAutoFont()" class="rounded text-amber-600 focus:ring-amber-500 bg-black/50 border-gray-600 w-3.5 h-3.5 cursor-pointer"> Otomatis Sesuaikan Layar
+                        </label>
+                        <div id="manual-font-controls" class="flex flex-col gap-2 transition-opacity duration-300" style="opacity: 0.3; pointer-events: none;">
+                            <div class="flex gap-2 items-center">
+                                <button onclick="changeFontSize(-1)" class="w-8 h-8 bg-white/5 hover:bg-white/15 text-white rounded font-bold flex items-center justify-center transition-colors text-lg border border-white/5">-</button>
+                                <input type="number" id="font-input" value="18" class="flex-1 w-full bg-black/50 border border-gray-700 rounded px-0 py-1.5 text-center text-sm text-white focus:outline-none focus:border-amber-500" min="10" max="60">
+                                <button onclick="changeFontSize(1)" class="w-8 h-8 bg-white/5 hover:bg-white/15 text-white rounded font-bold flex items-center justify-center transition-colors text-lg border border-white/5">+</button>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="resetFontSize()" class="flex-1 bg-gray-700 hover:bg-gray-600 text-white text-xs font-bold py-1.5 rounded transition-colors">Reset</button>
+                                <button onclick="applyManualFontSize()" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold py-1.5 rounded transition-colors">Terapkan</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="h-px w-full bg-white/10 my-1"></div>
+
+                <!-- MENU SUARA -->
+                <div>
+                    <button onclick="toggleAccordion('suara')" class="w-full flex items-center justify-between text-[11px] text-gray-300 hover:text-white hover:bg-white/5 p-2 rounded-lg transition-colors font-bold uppercase tracking-wider">
+                        <span class="flex items-center gap-2"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Suara (SFX)</span>
+                        <i data-lucide="chevron-down" id="chevron-suara" class="w-4 h-4 transition-transform duration-300"></i>
+                    </button>
+                    <div id="accordion-suara" class="hidden p-2 pt-1 flex flex-col gap-2">
+                        <div class="flex items-center justify-between text-[10px] text-gray-400 mb-1">
+                            <span>Mute</span>
+                            <span id="volume-label" class="font-bold text-amber-400">100%</span>
+                        </div>
+                        <input type="range" id="volume-slider" min="0" max="100" value="100" oninput="changeVolume(this.value)" class="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                </div>
+
+                <div class="h-px w-full bg-white/10 my-1"></div>
+                
+                <div class="p-1">
+                    <button onclick="toggleFullScreen()" class="w-full bg-amber-600/20 border border-amber-500/30 text-amber-400 hover:bg-amber-600 hover:text-white hover:border-amber-500 text-left px-3 py-2 text-xs rounded-md transition-all flex items-center justify-between group">
+                        <span class="font-bold tracking-wider uppercase">Layar Penuh</span>
+                        <i data-lucide="expand" class="w-3.5 h-3.5 opacity-70 group-hover:opacity-100"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // =========================================================================
+        // === PENGATURAN GLOBAL & DATA CERITA ===
+        // =========================================================================
+        const CONFIG = {
+            brandName: "komitan",
+            logoUrl: "https://i.ibb.co.com/KcdwKzb8/627765718-17845174845669768-7824756318299429623-n.jpg",
+            defaultFontSize: 18,
+            defaultRatio: "1:1" 
+        };
+
+        const storyData = [
+            { id: 0, isTitlePage: true, mood: "Judul", bgColor: "bg-stone-900", textColor: "text-stone-200", title: "WANITA DENGAN ANJING KECILNYA", date: "1899", author: "Karya Anton Chekhov", credits: "Dibacakan Oleh" },
+            { id: 1, mood: "Observasional", icon: "waves", bgColor: "bg-slate-800", textColor: "text-slate-200", text: "I<br><br>Konon ada orang baru yang muncul di kawasan tepi laut: seorang wanita dengan seekor anjing kecil. Dmitri Dmitritch Gurov, yang saat itu sudah dua minggu berada di Yalta dan merasa cukup kerasan di sana, mulai tertarik pada para pendatang baru." },
+            { id: 2, mood: "Observasional", icon: "waves", bgColor: "bg-slate-800", textColor: "text-slate-200", text: "Saat duduk di paviliun Verney, ia melihat seorang wanita muda berambut pirang dengan tinggi sedang, mengenakan baret, berjalan di tepi laut; seekor anjing Pomeranian putih berlari di belakangnya." },
+            { id: 3, mood: "Observasional", icon: "waves", bgColor: "bg-slate-800", textColor: "text-slate-200", text: "Dan setelah itu, ia bertemu dengannya di taman umum dan di alun-alun beberapa kali sehari. Wanita itu berjalan sendirian, selalu mengenakan baret yang sama, dan selalu dengan anjing putih yang sama; tidak ada yang tahu siapa dia, dan semua orang hanya memanggilnya \"wanita dengan anjingnya\"." },
+            { id: 4, mood: "Menggoda", icon: "eye", bgColor: "bg-indigo-900", textColor: "text-indigo-200", text: "\"Jika dia berada di sini sendirian tanpa suami atau teman, tidak ada salahnya untuk berkenalan dengannya,\" pikir Gurov." },
+            { id: 5, mood: "Sinis", icon: "heart-crack", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "Usianya belum genap empat puluh tahun, tetapi ia sudah memiliki seorang putri berusia dua belas tahun, dan dua putra yang masih bersekolah. Ia menikah di usia muda, ketika masih menjadi mahasiswa tingkat dua, dan sekarang istrinya tampak satu setengah kali lebih tua darinya." },
+            { id: 6, mood: "Sinis", icon: "heart-crack", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "Istrinya adalah seorang wanita bertubuh tinggi, tegap dengan alis gelap, tenang dan bermartabat, dan, seperti yang ia katakan tentang dirinya sendiri, seorang intelektual." },
+            { id: 7, mood: "Sinis", icon: "heart-crack", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "Ia banyak membaca, menggunakan ejaan fonetik, memanggil suaminya bukan Dmitri, melainkan Dimitri, dan secara diam-diam Gurov menganggap istrinya tidak cerdas, berpikiran sempit, tidak anggun, takut padanya, dan tidak suka berada di rumah." },
+            { id: 8, mood: "Sinis", icon: "heart-crack", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "Ia telah mulai tidak setia kepadanya sejak lama—telah sering berselingkuh, dan, mungkin karena alasan itu, hampir selalu berbicara buruk tentang wanita, dan ketika mereka dibicarakan di hadapannya, ia biasa menyebut mereka \"ras rendahan\"." },
+            { id: 9, mood: "Sinis", icon: "heart-crack", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "Tampaknya ia telah begitu dididik oleh pengalaman pahit sehingga ia bisa menyebut mereka sesuka hatinya, namun ia tidak bisa bertahan selama dua hari berturut-turut tanpa \"ras rendahan\" tersebut." },
+            { id: 10, mood: "Percaya Diri", icon: "smile", bgColor: "bg-amber-900", textColor: "text-amber-100", text: "Di tengah pergaulan para pria, ia merasa bosan dan tidak menjadi dirinya sendiri, bersama mereka ia bersikap dingin dan tidak komunikatif; tetapi ketika berada di tengah-tengah wanita, ia merasa bebas, dan tahu apa yang harus dikatakan kepada mereka serta bagaimana harus bersikap; dan ia merasa nyaman dengan mereka bahkan ketika ia terdiam." },
+            { id: 11, mood: "Percaya Diri", icon: "smile", bgColor: "bg-amber-900", textColor: "text-amber-100", text: "Dalam penampilannya, karakternya, dan seluruh sifatnya, ada sesuatu yang menarik dan sulit dipahami yang memikat wanita dan membuat mereka menyukainya; ia mengetahui hal itu, dan suatu kekuatan sepertinya menariknya juga kepada mereka." },
+            { id: 12, mood: "Pahit", icon: "smile", bgColor: "bg-stone-800", textColor: "text-stone-300", text: "Pengalaman yang sering berulang, pengalaman yang benar-benar pahit, telah lama mengajarinya bahwa dengan orang-orang yang baik, terutama orang-orang Moskow—yang selalu lambat bergerak dan ragu-ragu—setiap keintiman, yang pada awalnya sangat menyenangkan dan menghidupkan suasana serta tampak sebagai petualangan yang ringan dan menawan, tak pelak lagi tumbuh menjadi masalah yang sangat rumit, dan pada akhirnya situasi tersebut menjadi tak tertahankan." },
+            { id: 13, mood: "Pahit", icon: "smile", bgColor: "bg-stone-800", textColor: "text-stone-300", text: "Namun, pada setiap pertemuan baru dengan seorang wanita yang menarik, pengalaman ini seolah menguap dari ingatannya, dan ia sangat bersemangat menjalani hidup, di mana segalanya terasa sederhana dan menyenangkan." },
+            { id: 14, mood: "Penuh Gairah", icon: "utensils", bgColor: "bg-rose-900", textColor: "text-rose-100", text: "Suatu malam ia sedang makan malam di taman, dan wanita berbaret itu berjalan perlahan menuju meja di sebelahnya. Ekspresinya, gaya berjalannya, gaunnya, dan cara ia menata rambutnya memberi tahu Gurov bahwa wanita itu adalah seorang nyonya, bahwa ia sudah menikah, bahwa ini adalah kali pertamanya di Yalta dan ia sendirian, serta bahwa ia merasa bosan di sana...." },
+            { id: 15, mood: "Penuh Gairah", icon: "utensils", bgColor: "bg-rose-900", textColor: "text-rose-100", text: "Cerita-cerita tentang amoralitas di tempat-tempat seperti Yalta sebagian besar tidak benar; ia membencinya, dan tahu bahwa cerita-cerita semacam itu sebagian besar dikarang oleh orang-orang yang sebenarnya ingin berbuat dosa jika mereka mampu;" },
+            { id: 16, mood: "Penuh Gairah", icon: "utensils", bgColor: "bg-rose-900", textColor: "text-rose-100", text: "tetapi ketika wanita itu duduk di meja sebelah yang berjarak tiga langkah darinya, ia teringat pada kisah-kisah tentang penaklukan yang mudah, tentang perjalanan ke pegunungan, dan pikiran menggoda tentang kisah cinta yang cepat dan sekilas, sebuah romansa dengan seorang wanita tak dikenal, yang namanya tidak ia ketahui, tiba-tiba merasuki dirinya." },
+            { id: 17, mood: "Ramah", icon: "smile", bgColor: "bg-blue-900", textColor: "text-blue-100", text: "Ia memanggil anjing Pomeranian itu dengan ramah, dan ketika anjing itu mendekatinya, ia menggoyangkan jarinya ke arah anjing tersebut. Anjing Pomeranian itu menggeram: Gurov menggoyangkan jarinya lagi." },
+            { id: 18, mood: "Ramah", icon: "smile", bgColor: "bg-blue-900", textColor: "text-blue-100", text: "Wanita itu menatapnya dan langsung menundukkan pandangannya.<br><br>\"Dia tidak menggigit,\" katanya, lalu tersipu." },
+            { id: 19, mood: "Ramah", icon: "smile", bgColor: "bg-blue-900", textColor: "text-blue-100", text: "\"Bolehkah saya memberinya tulang?\" tanyanya; dan ketika wanita itu mengangguk, ia bertanya dengan sopan, \"Sudah lama Anda di Yalta?\"<br><br>\"Lima hari.\"<br><br>\"Dan saya sudah menghabiskan waktu dua minggu di sini.\"" },
+            { id: 20, mood: "Menggoda", icon: "coffee", bgColor: "bg-indigo-900", textColor: "text-indigo-100", text: "Terjadi keheningan sejenak.<br><br>\"Waktu berlalu begitu cepat, tapi di sini sangat membosankan!\" katanya tanpa menatap Gurov." },
+            { id: 21, mood: "Menggoda", icon: "coffee", bgColor: "bg-indigo-900", textColor: "text-indigo-100", text: "\"Itu hanya kebiasaan orang-orang untuk mengatakan di sini membosankan. Seseorang dari provinsi akan tinggal di Belyov atau Zhidra dan tidak merasa bosan, namun ketika ia datang ke sini ia akan berkata, 'Oh, betapa membosankannya! Oh, debunya!' Orang-orang akan berpikir dia berasal dari Grenada.\"" },
+            { id: 22, mood: "Nyaman", icon: "coffee", bgColor: "bg-teal-900", textColor: "text-teal-100", text: "Wanita itu tertawa. Kemudian keduanya melanjutkan makan dalam diam, seperti orang asing, tetapi setelah makan malam mereka berjalan berdampingan; dan di antara mereka muncullah percakapan ringan dan penuh canda dari orang-orang yang bebas dan puas, yang tidak peduli ke mana mereka pergi atau apa yang mereka bicarakan." },
+            { id: 23, mood: "Nyaman", icon: "coffee", bgColor: "bg-teal-900", textColor: "text-teal-100", text: "Mereka berjalan dan berbicara tentang cahaya aneh di laut: airnya berwarna ungu pucat yang hangat dan lembut, dan ada garis keemasan dari pantulan sinar bulan di atasnya. Mereka berbicara tentang betapa panasnya malam itu setelah siang yang terik." },
+            { id: 24, mood: "Nyaman", icon: "coffee", bgColor: "bg-teal-900", textColor: "text-teal-100", text: "Gurov memberitahunya bahwa ia berasal dari Moskow, bahwa ia meraih gelar di bidang Seni, tetapi memiliki jabatan di sebuah bank; bahwa ia pernah berlatih sebagai penyanyi opera, tetapi telah menyerah, bahwa ia memiliki dua rumah di Moskow...." },
+            { id: 25, mood: "Nyaman", icon: "coffee", bgColor: "bg-teal-900", textColor: "text-teal-100", text: "Dan dari wanita itu ia mengetahui bahwa ia tumbuh besar di Petersburg, tetapi telah tinggal di S—— sejak pernikahannya dua tahun lalu, bahwa ia akan tinggal sebulan lagi di Yalta, dan bahwa suaminya, yang juga membutuhkan liburan, mungkin akan datang menjemputnya." },
+            { id: 26, mood: "Nyaman", icon: "coffee", bgColor: "bg-teal-900", textColor: "text-teal-100", text: "Wanita itu tidak yakin apakah suaminya bekerja di Departemen Mahkota atau di bawah Dewan Provinsi—dan ia merasa geli dengan ketidaktahuannya sendiri. Dan Gurov juga mengetahui bahwa wanita itu bernama Anna Sergeyevna." },
+            { id: 27, mood: "Melankolis", icon: "moon", bgColor: "bg-slate-900", textColor: "text-slate-300", text: "Setelah itu, Gurov memikirkannya di kamar hotelnya—berpikir bahwa wanita itu pasti akan menemuinya keesokan harinya; itu pasti akan terjadi." },
+            { id: 28, mood: "Melankolis", icon: "moon", bgColor: "bg-slate-900", textColor: "text-slate-300", text: "Saat ia naik ke tempat tidur, ia berpikir betapa belum lamanya wanita itu masih seorang gadis sekolah, mengerjakan pelajaran seperti putrinya sendiri; ia teringat pada rasa tidak percaya diri dan kecanggungan yang masih terlihat jelas dalam tawanya dan cara ia berbicara dengan orang asing." },
+            { id: 29, mood: "Melankolis", icon: "moon", bgColor: "bg-slate-900", textColor: "text-slate-300", text: "Ini pasti pertama kalinya dalam hidupnya ia berada sendirian di lingkungan di mana ia diikuti, ditatap, dan diajak bicara semata-mata karena motif rahasia yang hampir pasti bisa ditebaknya. Ia mengingat lehernya yang ramping dan halus, serta mata abu-abunya yang indah." },
+            { id: 30, mood: "Melankolis", icon: "moon", bgColor: "bg-slate-900", textColor: "text-slate-300", text: "\"Ada sesuatu yang menyedihkan tentang dirinya,\" pikirnya, lalu tertidur." },
+            { id: 31, mood: "Gelisah", icon: "sun", bgColor: "bg-amber-950", textColor: "text-amber-200", text: "II<br><br>Seminggu telah berlalu sejak mereka berkenalan. Saat itu adalah hari libur. Udara di dalam ruangan sangat gerah, sementara di jalan angin menerbangkan debu berputar-putar, dan meniup topi orang-orang." },
+            { id: 32, mood: "Gelisah", icon: "sun", bgColor: "bg-amber-950", textColor: "text-amber-200", text: "Itu adalah hari yang membuat haus, dan Gurov sering pergi ke paviliun, mendesak Anna Sergeyevna untuk minum sirup dan air atau makan es. Orang-orang tidak tahu apa yang harus dilakukan dengan diri mereka sendiri." },
+            { id: 33, mood: "Ramai", icon: "sun", bgColor: "bg-blue-900", textColor: "text-blue-200", text: "Sore harinya ketika angin sedikit mereda, mereka pergi ke pemecah gelombang untuk melihat kapal uap masuk. Ada banyak sekali orang yang berjalan-jalan di sekitar pelabuhan; mereka berkumpul untuk menyambut seseorang, membawa karangan bunga." },
+            { id: 34, mood: "Ramai", icon: "sun", bgColor: "bg-blue-900", textColor: "text-blue-200", text: "Dan dua kekhasan kerumunan orang Yalta yang berpakaian bagus sangat mencolok: wanita-wanita tua berpakaian seperti wanita muda, dan ada banyak sekali jenderal." },
+            { id: 35, mood: "Ramai", icon: "ship", bgColor: "bg-blue-900", textColor: "text-blue-200", text: "Karena laut yang kasar, kapal uap itu tiba terlambat, setelah matahari terbenam, dan butuh waktu lama untuk berbalik sebelum mencapai pemecah gelombang." },
+            { id: 36, mood: "Antisipasi", icon: "ship", bgColor: "bg-indigo-950", textColor: "text-indigo-200", text: "Anna Sergeyevna melihat melalui lorgnette-nya ke arah kapal uap dan para penumpang seolah-olah mencari kenalan, dan ketika ia menoleh ke Gurov, matanya berbinar." },
+            { id: 37, mood: "Antisipasi", icon: "ship", bgColor: "bg-indigo-950", textColor: "text-indigo-200", text: "Ia berbicara banyak dan mengajukan pertanyaan-pertanyaan yang tidak saling berhubungan, melupakan sejenak apa yang baru saja ia tanyakan; kemudian ia menjatuhkan lorgnette-nya dalam kerumunan." },
+            { id: 38, mood: "Intim", icon: "ship", bgColor: "bg-rose-950", textColor: "text-rose-200", text: "Kerumunan yang meriah mulai bubar; hari terlalu gelap untuk melihat wajah orang-orang. Angin telah sepenuhnya mereda, tetapi Gurov dan Anna Sergeyevna masih berdiri seolah-olah menunggu untuk melihat orang lain turun dari kapal uap." },
+            { id: 39, mood: "Intim", icon: "ship", bgColor: "bg-rose-950", textColor: "text-rose-200", text: "Anna Sergeyevna terdiam sekarang, dan mengendus bunga-bunga tanpa menatap Gurov.<br><br>\"Cuacanya lebih baik malam ini,\" katanya. \"Ke mana kita akan pergi sekarang? Apakah kita akan berkendara ke suatu tempat?\"<br><br>Wanita itu tidak menjawab." },
+            { id: 40, mood: "Shock", intensity: "high", icon: "heart", bgColor: "bg-black", textColor: "text-white", text: "Kemudian Gurov menatapnya dengan lekat, dan tiba-tiba melingkarkan lengannya di tubuh wanita itu dan mencium bibirnya, serta menghirup kelembapan dan keharuman bunga-bunga; dan ia segera melihat sekelilingnya, dengan cemas bertanya-tanya apakah ada yang melihat mereka." },
+            { id: 41, mood: "Shock", intensity: "high", icon: "heart", bgColor: "bg-black", textColor: "text-white", text: "\"Mari kita ke hotelmu,\" katanya pelan. Dan keduanya berjalan dengan cepat." },
+            { id: 42, mood: "Sinis", icon: "key", bgColor: "bg-zinc-900", textColor: "text-zinc-400", text: "Ruangan itu pengap dan berbau parfum yang dibelinya di toko Jepang. Gurov menatapnya dan berpikir: \"Betapa berbedanya orang-orang yang ditemui di dunia ini!\"" },
+            { id: 43, mood: "Sinis", icon: "key", bgColor: "bg-zinc-900", textColor: "text-zinc-400", text: "Dari masa lalunya ia menyimpan kenangan tentang wanita-wanita yang riang dan baik hati, yang mencintai dengan gembira dan bersyukur atas kebahagiaan yang diberikannya, sesingkat apa pun itu; dan tentang wanita-wanita seperti istrinya yang mencintai tanpa perasaan yang tulus, dengan frasa yang berlebihan, dibuat-buat, histeris, dengan ekspresi yang menunjukkan bahwa itu bukanlah cinta atau gairah, melainkan sesuatu yang lebih penting;" },
+            { id: 44, mood: "Sinis", icon: "key", bgColor: "bg-zinc-900", textColor: "text-zinc-400", text: "dan tentang dua atau tiga wanita lainnya, sangat cantik, wanita dingin, di mana pada wajah mereka ia menangkap sekilas ekspresi rakus—keinginan keras kepala untuk merenggut dari kehidupan lebih dari apa yang bisa diberikannya, dan mereka adalah wanita yang berubah-ubah, tidak berpikir panjang, mendominasi, wanita yang tidak cerdas dan tidak lagi di masa muda mereka, dan ketika Gurov menjadi dingin terhadap mereka, kecantikan mereka membangkitkan kebenciannya, dan renda pada pakaian dalam mereka tampak baginya seperti sisik." },
+            { id: 45, mood: "Canggung", icon: "key", bgColor: "bg-slate-800", textColor: "text-slate-300", text: "Tetapi dalam kasus ini, masih ada rasa tidak percaya diri, kecanggungan masa muda yang kurang pengalaman, sebuah perasaan yang aneh; dan ada rasa panik seolah-olah seseorang tiba-tiba mengetuk pintu." },
+            { id: 46, mood: "Canggung", icon: "droplet", bgColor: "bg-slate-800", textColor: "text-slate-300", text: "Sikap Anna Sergeyevna—\"wanita dengan anjingnya\"—terhadap apa yang terjadi entah bagaimana terasa aneh, sangat suram, seolah-olah itu adalah kejatuhannya—begitulah tampaknya, dan itu terasa aneh dan tidak pantas." },
+            { id: 47, mood: "Canggung", icon: "droplet", bgColor: "bg-slate-800", textColor: "text-slate-300", text: "Wajahnya tertunduk dan memucat, dan di kedua sisi wajahnya rambut panjangnya tergerai dengan sedih; ia merenung dengan sikap sedih layaknya \"wanita yang berdosa\" dalam sebuah lukisan kuno." },
+            { id: 48, mood: "Penyesalan Mendalam", icon: "droplet", bgColor: "bg-stone-900", textColor: "text-stone-400", text: "\"Ini salah,\" katanya. \"Kau akan menjadi orang pertama yang memandang rendah diriku sekarang.\"" },
+            { id: 49, mood: "Dingin", icon: "droplet", bgColor: "bg-gray-800", textColor: "text-gray-300", text: "Ada semangka di atas meja. Gurov memotong seiris untuk dirinya sendiri dan mulai memakannya tanpa tergesa-gesa. Terjadilah keheningan setidaknya selama setengah jam." },
+            { id: 50, mood: "Menyedihkan", icon: "droplet", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "Anna Sergeyevna tampak mengharukan; ada padanya kemurnian seorang wanita yang baik dan sederhana yang hanya melihat sedikit tentang kehidupan. Lilin tunggal yang menyala di atas meja memancarkan cahaya redup ke wajahnya, namun jelas bahwa ia sangat tidak bahagia." },
+            { id: 51, mood: "Menyedihkan", icon: "droplet", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "\"Bagaimana aku bisa memandang rendah dirimu?\" tanya Gurov. \"Kau tidak tahu apa yang kau katakan.\"<br><br>\"Tuhan ampuni aku,\" katanya, dan matanya berkaca-kaca. \"Ini mengerikan.\"" },
+            { id: 52, mood: "Menyedihkan", icon: "droplet", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "\"Kau sepertinya merasa kau perlu dimaafkan.\"<br><br>\"Dimaafkan? Tidak. Aku wanita yang buruk dan rendah; aku memandang rendah diriku sendiri dan tidak mencoba membenarkan diriku. Bukan suamiku, melainkan diriku sendirilah yang telah aku tipu." },
+            { id: 53, mood: "Menyedihkan", icon: "droplet", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "Dan bukan hanya baru saja; aku telah menipu diriku sendiri sejak lama. Suamiku mungkin orang yang baik dan jujur, tetapi dia adalah seorang kacung! Aku tidak tahu apa yang dia lakukan di sana, apa pekerjaannya, tetapi aku tahu dia adalah seorang kacung!" },
+            { id: 54, mood: "Menyedihkan", icon: "droplet", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "Aku berusia dua puluh tahun ketika aku menikah dengannya. Aku tersiksa oleh rasa penasaran; aku menginginkan sesuatu yang lebih baik. 'Pasti ada jenis kehidupan yang berbeda,' kataku pada diriku sendiri. Aku ingin hidup! Untuk hidup, untuk hidup!..." },
+            { id: 55, mood: "Menyedihkan", icon: "droplet", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "Aku terbakar oleh rasa penasaran... kau tidak memahaminya, tetapi, demi Tuhan, aku tidak bisa mengendalikan diriku; sesuatu terjadi padaku: aku tidak bisa ditahan." },
+            { id: 56, mood: "Menyedihkan", icon: "droplet", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "Aku memberi tahu suamiku bahwa aku sakit, dan datang ke sini.... Dan di sini aku telah berjalan-jalan seolah-olah sedang linglung, seperti orang gila;... dan sekarang aku telah menjadi wanita biasa yang hina yang bisa dipandang rendah oleh siapa saja.\"" },
+            { id: 57, mood: "Jengkel", icon: "droplet", bgColor: "bg-slate-900", textColor: "text-slate-400", text: "Gurov merasa bosan mendengarkannya. Ia merasa jengkel oleh nada naifnya, oleh penyesalan yang begitu tak terduga dan tidak pada tempatnya ini; seandainya bukan karena air mata di matanya, ia mungkin berpikir wanita itu sedang bercanda atau bermain peran." },
+            { id: 58, mood: "Jengkel", icon: "droplet", bgColor: "bg-slate-900", textColor: "text-slate-400", text: "\"Aku tidak mengerti,\" katanya pelan. \"Apa yang sebenarnya kau inginkan?\"<br><br>Wanita itu menyembunyikan wajahnya di dada pria itu dan merapat padanya." },
+            { id: 59, mood: "Jengkel", icon: "droplet", bgColor: "bg-slate-900", textColor: "text-slate-400", text: "\"Percayalah, percayalah padaku, aku memohon padamu...\" katanya. \"Aku mencintai kehidupan yang murni dan jujur, dan dosa menjijikkan bagiku. Aku tidak tahu apa yang aku lakukan. Orang-orang sederhana berkata: 'Si Jahat telah memperdayaku.' Dan aku mungkin bisa mengatakan tentang diriku sekarang bahwa Si Jahat telah memperdayaku.\"" },
+            { id: 60, mood: "Menenangkan", icon: "droplet", bgColor: "bg-teal-900", textColor: "text-teal-200", text: "\"Ssst, ssst!...\" gumamnya.<br><br>Ia menatap mata wanita itu yang terpaku dan ketakutan, menciumnya, berbicara dengan lembut dan penuh kasih sayang, dan perlahan-lahan wanita itu merasa terhibur, dan keceriaannya kembali; mereka berdua mulai tertawa." },
+            { id: 61, mood: "Syahdu", icon: "mountain", bgColor: "bg-indigo-950", textColor: "text-indigo-200", text: "Setelah itu ketika mereka keluar, tidak ada satu jiwa pun di tepi pantai. Kota dengan pohon-pohon sipresnya tampak sangat mati, tetapi laut masih memecah dengan riuh di pantai; sebuah tongkang tunggal bergoyang di atas ombak, dan sebuah lentera berkedip-kedip mengantuk di atasnya.<br><br>Mereka menemukan sebuah kereta kuda dan melaju ke Oreanda." },
+            { id: 62, mood: "Syahdu", icon: "mountain", bgColor: "bg-indigo-950", textColor: "text-indigo-200", text: "\"Aku menemukan nama belakangmu di aula tadi: tertulis di papan—Von Diderits,\" kata Gurov. \"Apakah suamimu seorang Jerman?\"<br><br>\"Bukan; aku rasa kakeknya adalah orang Jerman, tetapi dia sendiri adalah penganut Ortodoks Rusia.\"" },
+            { id: 63, mood: "Megah", icon: "mountain", bgColor: "bg-blue-950", textColor: "text-blue-100", text: "Di Oreanda mereka duduk di sebuah kursi tidak jauh dari gereja, menatap ke arah laut, dan terdiam. Yalta nyaris tak terlihat menembus kabut pagi; awan putih berdiri tak bergerak di puncak-puncak gunung." },
+            { id: 64, mood: "Megah", icon: "mountain", bgColor: "bg-blue-950", textColor: "text-blue-100", text: "Dedaunan tidak bergerak di pohon-pohon, belalang berderik, dan suara laut yang monoton dan hampa yang naik dari bawah, berbicara tentang kedamaian, tentang tidur abadi yang menanti kita." },
+            { id: 65, mood: "Megah", icon: "mountain", bgColor: "bg-blue-950", textColor: "text-blue-100", text: "Pasti seperti itulah suaranya ketika tidak ada Yalta, tidak ada Oreanda di sini; begitulah suaranya sekarang, dan akan terus terdengar dengan ketidakpedulian dan kemonotonan yang sama saat kita semua sudah tiada." },
+            { id: 66, mood: "Megah", icon: "mountain", bgColor: "bg-blue-950", textColor: "text-blue-100", text: "Dan dalam keajegan ini, dalam ketidakpedulian penuh terhadap kehidupan dan kematian kita masing-masing, mungkin tersembunyi sebuah janji akan keselamatan abadi kita, tentang pergerakan kehidupan yang tak henti-hentinya di bumi, tentang kemajuan menuju kesempurnaan yang tak henti-hentinya." },
+            { id: 67, mood: "Megah", icon: "mountain", bgColor: "bg-blue-950", textColor: "text-blue-100", text: "Duduk di samping seorang wanita muda yang di waktu fajar tampak begitu cantik, ditenangkan dan terpesona di lingkungan ajaib ini—laut, pegunungan, awan, langit terbuka—Gurov berpikir betapa pada kenyataannya segalanya indah di dunia ini ketika seseorang merenungkannya: segalanya kecuali apa yang kita pikirkan atau lakukan sendiri ketika kita melupakan martabat kemanusiaan kita dan tujuan yang lebih tinggi dari keberadaan kita." },
+            { id: 68, mood: "Megah", icon: "mountain", bgColor: "bg-blue-950", textColor: "text-blue-100", text: "Seorang pria berjalan menghampiri mereka—mungkin seorang penjaga—menatap mereka lalu berjalan pergi. Dan detail ini pun tampak misterius dan indah. Mereka melihat sebuah kapal uap datang dari Theodosia, dengan lampunya yang padam di bawah cahaya fajar." },
+            { id: 69, mood: "Megah", icon: "mountain", bgColor: "bg-blue-950", textColor: "text-blue-100", text: "\"Ada embun di rumput,\" kata Anna Sergeyevna, setelah terdiam.<br><br>\"Ya. Waktunya pulang.\"<br><br>Mereka kembali ke kota." },
+            { id: 70, mood: "Bergairah", icon: "heart", bgColor: "bg-rose-900", textColor: "text-rose-100", text: "Kemudian mereka bertemu setiap hari pada pukul dua belas siang di tepi laut, makan siang dan makan malam bersama, berjalan-jalan, mengagumi laut." },
+            { id: 71, mood: "Bergairah", icon: "heart", bgColor: "bg-rose-900", textColor: "text-rose-100", text: "Wanita itu mengeluh bahwa ia tidur tidak nyenyak, bahwa jantungnya berdebar kencang; menanyakan pertanyaan yang sama, terkadang gelisah karena cemburu dan terkadang karena ketakutan bahwa pria itu tidak cukup menghormatinya. Dan sering kali di alun-alun atau taman, ketika tidak ada orang di dekat mereka, pria itu tiba-tiba menariknya dan menciumnya dengan penuh gairah." },
+            { id: 72, mood: "Bergairah", icon: "heart", bgColor: "bg-rose-900", textColor: "text-rose-100", text: "Kemalasan yang paripurna, ciuman-ciuman di siang bolong sambil menoleh ke sekeliling karena takut ada yang melihat mereka, hawa panas, bau laut, dan orang-orang yang menganggur, berpakaian bagus, serta cukup makan yang terus-menerus berlalu-lalang di hadapannya, menjadikannya pria baru; ia memberi tahu Anna Sergeyevna betapa cantiknya wanita itu, betapa memesonanya." },
+            { id: 73, mood: "Bergairah", icon: "heart", bgColor: "bg-rose-900", textColor: "text-rose-100", text: "Gurov penuh gairah dan tidak sabar, ia tidak mau menjauh selangkah pun darinya, sementara wanita itu sering merenung dan terus-menerus mendesaknya untuk mengakui bahwa pria itu tidak menghormatinya, tidak mencintainya sama sekali, dan menganggapnya tidak lebih dari wanita biasa." },
+            { id: 74, mood: "Bergairah", icon: "heart", bgColor: "bg-rose-900", textColor: "text-rose-100", text: "Agak larut hampir setiap malam mereka berkendara ke suatu tempat di luar kota, ke Oreanda atau ke air terjun; dan ekspedisi itu selalu sukses, pemandangannya selalu membuat mereka terkesan karena kemegahan dan keindahannya." },
+            { id: 75, mood: "Mendesak", icon: "clock", bgColor: "bg-amber-900", textColor: "text-amber-100", text: "Mereka sedang menunggu kedatangan suaminya, tetapi sepucuk surat datang darinya, mengatakan bahwa ada yang tidak beres dengan matanya, dan ia memohon agar istrinya pulang secepat mungkin. Anna Sergeyevna bergegas pergi." },
+            { id: 76, mood: "Mendesak", icon: "clock", bgColor: "bg-amber-900", textColor: "text-amber-100", text: "\"Untunglah aku pergi,\" katanya kepada Gurov. \"Itu adalah jari takdir!\"<br><br>Wanita itu pergi dengan kereta kuda dan pria itu pergi bersamanya. Mereka berkendara sepanjang hari." },
+            { id: 77, mood: "Mendesak", icon: "clock", bgColor: "bg-amber-900", textColor: "text-amber-100", text: "Ketika wanita itu sudah masuk ke kompartemen kereta ekspres, dan ketika bel kedua berbunyi, ia berkata:<br><br>\"Biarkan aku menatapmu sekali lagi... menatapmu sekali lagi. Ya, begitu.\"" },
+            { id: 78, mood: "Mendesak", icon: "clock", bgColor: "bg-amber-900", textColor: "text-amber-100", text: "Ia tidak meneteskan air mata, tetapi begitu sedih hingga tampak sakit, dan wajahnya bergetar.<br><br>\"Aku akan mengingatmu... memikirkanmu,\" katanya. \"Tuhan bersamamu; berbahagialah. Jangan ingat keburukan tentangku. Kita berpisah selamanya—memang harus begitu, karena kita seharusnya tidak pernah bertemu. Yah, Tuhan bersamamu.\"" },
+            { id: 79, mood: "Hampa", icon: "clock", bgColor: "bg-slate-900", textColor: "text-slate-300", text: "Kereta bergerak dengan cepat, lampu-lampunya segera hilang dari pandangan, dan semenit kemudian tidak terdengar suaranya lagi, seolah-olah semuanya telah bersekongkol bersama untuk mengakhiri secepat mungkin delirium manis itu, kegilaan itu." },
+            { id: 80, mood: "Reflektif", icon: "moon", bgColor: "bg-stone-800", textColor: "text-stone-300", text: "Ditinggal sendirian di peron, dan menatap ke kejauhan yang gelap, Gurov mendengarkan derik belalang dan dengungan kabel telegraf, merasa seolah-olah ia baru saja terbangun." },
+            { id: 81, mood: "Reflektif", icon: "moon", bgColor: "bg-stone-800", textColor: "text-stone-300", text: "Dan ia berpikir, merenung, bahwa telah ada satu lagi episode atau petualangan dalam hidupnya, dan itu pun sudah berakhir, dan tidak ada yang tersisa darinya selain kenangan.... Ia terharu, sedih, dan sadar akan sedikit penyesalan." },
+            { id: 82, mood: "Reflektif", icon: "moon", bgColor: "bg-stone-800", textColor: "text-stone-300", text: "Wanita muda yang tidak akan pernah ia temui lagi ini tidak bahagia bersamanya; ia benar-benar hangat dan penuh kasih sayang terhadapnya, namun tetap saja dalam sikapnya, nadanya, dan belaiannya ada bayangan ironi ringan, sikap merendahkan yang kasar dari seorang pria bahagia yang, selain itu, usianya hampir dua kali lipat darinya." },
+            { id: 83, mood: "Reflektif", icon: "moon", bgColor: "bg-stone-800", textColor: "text-stone-300", text: "Sepanjang waktu wanita itu menyebutnya baik, luar biasa, mulia; jelas ia tampak berbeda di matanya dari siapa ia sebenarnya, jadi ia secara tidak sengaja telah menipunya...." },
+            { id: 84, mood: "Realistis", icon: "moon", bgColor: "bg-gray-800", textColor: "text-gray-300", text: "Di stasiun itu sudah tercium aroma musim gugur; malam itu dingin.<br><br>\"Sudah waktunya bagiku pergi ke utara,\" pikir Gurov saat ia meninggalkan peron. \"Sudah saatnya!\"" },
+            { id: 85, mood: "Nyaman", icon: "snowflake", bgColor: "bg-emerald-950", textColor: "text-emerald-100", text: "III<br><br>Di rumahnya di Moskow semuanya berada dalam rutinitas musim dinginnya; kompor-kompor dinyalakan, dan di pagi hari hari masih gelap ketika anak-anak sedang sarapan dan bersiap untuk sekolah, dan perawat akan menyalakan lampu sebentar. Hembusan beku sudah dimulai." },
+            { id: 86, mood: "Nyaman", icon: "snowflake", bgColor: "bg-emerald-950", textColor: "text-emerald-100", text: "Ketika salju pertama telah turun, pada hari pertama mengendarai kereta luncur, sungguh menyenangkan melihat bumi yang putih, atap-atap yang putih, untuk menarik napas lembut dan nikmat, dan musim itu membawa kembali hari-hari masa muda seseorang." },
+            { id: 87, mood: "Nyaman", icon: "snowflake", bgColor: "bg-emerald-950", textColor: "text-emerald-100", text: "Pohon limau dan pohon birch tua, yang memutih karena embun beku, memiliki ekspresi yang baik hati; mereka lebih dekat ke hati seseorang daripada pohon sipres dan palem, dan di dekat mereka seseorang tidak ingin memikirkan laut dan pegunungan." },
+            { id: 88, mood: "Nyaman", icon: "snowflake", bgColor: "bg-emerald-950", textColor: "text-emerald-100", text: "Gurov lahir di Moskow; ia tiba di Moskow pada hari yang cerah dan membeku, dan ketika ia mengenakan mantel bulu serta sarung tangan hangatnya, dan berjalan di sepanjang Petrovka, dan ketika pada Sabtu malam ia mendengar dering lonceng, perjalanannya baru-baru ini dan tempat-tempat yang pernah ia lihat kehilangan semua pesonanya baginya." },
+            { id: 89, mood: "Nyaman", icon: "snowflake", bgColor: "bg-emerald-950", textColor: "text-emerald-100", text: "Sedikit demi sedikit ia terserap dalam kehidupan Moskow, dengan rakus membaca tiga surat kabar sehari, dan menyatakan bahwa pada prinsipnya ia tidak membaca surat kabar Moskow!" },
+            { id: 90, mood: "Nyaman", icon: "snowflake", bgColor: "bg-emerald-950", textColor: "text-emerald-100", text: "Ia sudah merasakan kerinduan untuk pergi ke restoran, klub, pesta makan malam, perayaan hari jadi, dan ia merasa tersanjung menjamu pengacara dan seniman terkemuka, serta bermain kartu dengan seorang profesor di klub dokter. Ia sudah bisa memakan sepiring penuh ikan asin dan kubis." },
+            { id: 91, mood: "Obsesif", icon: "eye", bgColor: "bg-purple-900", textColor: "text-purple-100", text: "Dalam sebulan lagi, bayangannya, gambaran Anna Sergeyevna akan diselimuti kabut dalam ingatannya, dan hanya dari waktu ke waktu akan mengunjunginya dalam mimpi dengan senyum menyentuh seperti yang dilakukan orang lain." },
+            { id: 92, mood: "Obsesif", icon: "eye", bgColor: "bg-purple-900", textColor: "text-purple-100", text: "Tetapi lebih dari sebulan berlalu, musim dingin yang sesungguhnya telah tiba, dan segalanya masih jelas dalam ingatannya seolah-olah ia berpisah dengan Anna Sergeyevna baru kemarin. Dan kenangannya bersinar semakin jelas." },
+            { id: 93, mood: "Obsesif", icon: "eye", bgColor: "bg-purple-900", textColor: "text-purple-100", text: "Ketika dalam keheningan malam ia mendengar dari ruang kerjanya suara anak-anaknya yang sedang menyiapkan pelajaran mereka, atau ketika ia mendengarkan lagu atau organ di restoran, atau badai melolong di cerobong asap, tiba-tiba semuanya akan bangkit dalam ingatannya: apa yang telah terjadi di pemecah gelombang, dan pagi hari dengan kabut di pegunungan, dan kapal uap yang datang dari Theodosia, serta ciuman-ciuman itu." },
+            { id: 94, mood: "Obsesif", icon: "eye", bgColor: "bg-purple-900", textColor: "text-purple-100", text: "Ia akan mondar-mandir lama di kamarnya, mengingat semuanya dan tersenyum; lalu kenangannya beralih ke dalam mimpi, dan dalam fantasinya masa lalu bercampur dengan apa yang akan datang. Anna Sergeyevna tidak mengunjunginya dalam mimpi, tetapi mengikutinya ke mana-mana seperti bayangan dan menghantuinya." },
+            { id: 95, mood: "Obsesif", icon: "eye", bgColor: "bg-purple-900", textColor: "text-purple-100", text: "Ketika ia menutup mata, ia melihatnya seolah-olah wanita itu hidup di hadapannya, dan ia tampak baginya lebih cantik, lebih muda, lebih lembut daripada dirinya; dan ia membayangkan dirinya lebih baik daripada saat ia berada di Yalta." },
+            { id: 96, mood: "Obsesif", icon: "eye", bgColor: "bg-purple-900", textColor: "text-purple-100", text: "Di malam hari wanita itu mengintip ke arahnya dari rak buku, dari perapian, dari sudut ruangan—ia mendengar napasnya, gemerisik gaunnya yang membelai. Di jalan, ia memperhatikan wanita-wanita, mencari seseorang yang mirip dengannya." },
+            { id: 97, mood: "Terisolasi", icon: "lock", bgColor: "bg-slate-950", textColor: "text-slate-400", text: "Ia tersiksa oleh keinginan kuat untuk menceritakan kenangannya kepada seseorang. Tetapi di rumahnya tidak mungkin untuk membicarakan cintanya, dan ia tidak punya siapa-siapa di luar; ia tidak bisa berbicara dengan penyewanya atau siapa pun di bank." },
+            { id: 98, mood: "Terisolasi", icon: "lock", bgColor: "bg-slate-950", textColor: "text-slate-400", text: "Dan apa yang harus ia bicarakan? Apakah ia sedang jatuh cinta saat itu? Adakah sesuatu yang indah, puitis, atau meneguhkan, atau sekadar menarik dalam hubungannya dengan Anna Sergeyevna?" },
+            { id: 99, mood: "Terisolasi", icon: "lock", bgColor: "bg-slate-950", textColor: "text-slate-400", text: "Dan tidak ada yang bisa ia lakukan selain berbicara secara samar tentang cinta, tentang wanita, dan tidak ada yang menebak apa artinya; hanya istrinya yang mengernyitkan alis hitamnya, dan berkata:<br><br>\"Peran sebagai penakluk wanita sama sekali tidak cocok untukmu, Dimitri.\"" },
+            { id: 100, mood: "Terisolasi", icon: "lock", bgColor: "bg-slate-950", textColor: "text-slate-400", text: "Suatu malam, saat keluar dari klub dokter bersama seorang pejabat yang bersamanya ia bermain kartu, ia tidak dapat menahan diri untuk tidak mengatakan:<br><br>\"Seandainya Anda tahu betapa mempesonanya wanita yang aku kenal di Yalta!\"" },
+            { id: 101, mood: "Terisolasi", icon: "lock", bgColor: "bg-slate-950", textColor: "text-slate-400", text: "Pejabat itu masuk ke kereta luncurnya dan sedang melaju pergi, tetapi tiba-tiba berbalik dan berteriak:<br><br>\"Dmitri Dmitritch!\"<br><br>\"Apa?\"" },
+            { id: 102, mood: "Shock", intensity: "high", icon: "fish", bgColor: "bg-black", textColor: "text-white", text: "\"Anda benar malam ini: rasa ikan sturgeonnya sedikit terlalu kuat!\"" },
+            { id: 103, mood: "Muak", icon: "fish", bgColor: "bg-red-950", textColor: "text-red-200", text: "Kata-kata ini, yang begitu biasa, entah mengapa membuat Gurov merasa marah, dan baginya terkesan merendahkan dan tidak bersih. Betapa biadabnya perilaku, betapa buruknya orang-orang!" },
+            { id: 104, mood: "Muak", icon: "fish", bgColor: "bg-red-950", textColor: "text-red-200", text: "Malam-malam yang tidak masuk akal, hari-hari yang tidak menarik dan tanpa peristiwa! Kegilaan bermain kartu, kerakusan, kemabukan, obrolan terus-menerus yang selalu tentang hal yang sama." },
+            { id: 105, mood: "Muak", icon: "fish", bgColor: "bg-red-950", textColor: "text-red-200", text: "Pengejaran yang sia-sia dan percakapan yang selalu tentang hal yang sama menyerap bagian terbaik dari waktu seseorang, bagian terbaik dari kekuatan seseorang, dan pada akhirnya yang tersisa hanyalah kehidupan yang merendahkan dan terpotong, tidak berharga dan sepele, dan tidak ada pelarian atau jalan keluar darinya—seolah-olah seseorang berada di rumah sakit jiwa atau penjara." },
+            { id: 106, mood: "Gelisah", icon: "fish", bgColor: "bg-stone-900", textColor: "text-stone-300", text: "Gurov tidak tidur semalaman, dan dipenuhi dengan kemarahan. Dan ia sakit kepala sepanjang hari berikutnya. Dan malam berikutnya ia tidur dengan buruk; ia duduk di tempat tidur, berpikir, atau mondar-mandir di kamarnya." },
+            { id: 107, mood: "Gelisah", icon: "map-pin", bgColor: "bg-stone-900", textColor: "text-stone-300", text: "Ia muak pada anak-anaknya, muak pada bank; ia tidak punya keinginan untuk pergi ke mana pun atau berbicara tentang apa pun." },
+            { id: 108, mood: "Impulsif", icon: "map-pin", bgColor: "bg-amber-900", textColor: "text-amber-100", text: "Pada liburan di bulan Desember, ia mempersiapkan perjalanan, dan memberi tahu istrinya bahwa ia pergi ke Petersburg untuk melakukan sesuatu demi kepentingan seorang teman muda—dan ia berangkat ke S——." },
+            { id: 109, mood: "Impulsif", icon: "map-pin", bgColor: "bg-amber-900", textColor: "text-amber-100", text: "Untuk apa? Ia sendiri tidak terlalu tahu. Ia ingin bertemu Anna Sergeyevna dan berbicara dengannya—mengatur pertemuan, jika memungkinkan." },
+            { id: 110, mood: "Muram", icon: "map-pin", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "Ia tiba di S—— di pagi hari, dan mengambil kamar terbaik di hotel, di mana lantainya ditutupi kain tentara berwarna abu-abu, dan di atas meja ada tempat tinta, abu-abu oleh debu dan dihiasi dengan sosok penunggang kuda, dengan topi di tangannya dan kepalanya patah." },
+            { id: 111, mood: "Muram", icon: "map-pin", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "Portir hotel memberinya informasi yang diperlukan; Von Diderits tinggal di rumahnya sendiri di Jalan Old Gontcharny—tidak jauh dari hotel: ia kaya dan hidup dalam gaya yang baik, dan memiliki kudanya sendiri; semua orang di kota mengenalnya. Portir itu mengucapkan nama tersebut dengan \"Dridirits.\"" },
+            { id: 112, mood: "Putus Asa", icon: "grid", bgColor: "bg-slate-900", textColor: "text-slate-400", text: "Gurov berjalan tanpa tergesa-gesa ke Jalan Old Gontcharny dan menemukan rumah tersebut. Tepat di seberang rumah membentang pagar abu-abu panjang yang dihiasi paku-paku.<br><br>\"Orang akan lari dari pagar seperti itu,\" pikir Gurov, sambil menatap pagar dan jendela-jendela rumah itu secara bergantian." },
+            { id: 113, mood: "Putus Asa", icon: "grid", bgColor: "bg-slate-900", textColor: "text-slate-400", text: "Ia merenung: hari ini adalah hari libur, dan suaminya mungkin ada di rumah. Dan bagaimanapun, sangat tidak bijaksana jika masuk ke dalam rumah dan membuatnya kesal." },
+            { id: 114, mood: "Putus Asa", icon: "grid", bgColor: "bg-slate-900", textColor: "text-slate-400", text: "Jika ia mengirimkan catatan untuknya, catatan itu bisa jatuh ke tangan suaminya, dan kemudian hal itu dapat menghancurkan segalanya. Hal terbaik adalah percaya pada kebetulan. Dan ia terus mondar-mandir di jalan dekat pagar, menunggu kesempatan itu." },
+            { id: 115, mood: "Berdebar", icon: "grid", bgColor: "bg-indigo-950", textColor: "text-indigo-200", text: "Ia melihat seorang pengemis masuk ke gerbang dan anjing-anjing menerjangnya; kemudian sejam kemudian ia mendengar suara piano, dan nadanya terdengar sayup-sayup dan tidak jelas. Mungkin Anna Sergeyevna yang sedang bermain." },
+            { id: 116, mood: "Berdebar", icon: "grid", bgColor: "bg-indigo-950", textColor: "text-indigo-200", text: "Pintu depan tiba-tiba terbuka, dan seorang wanita tua keluar, diikuti oleh anjing Pomeranian putih yang sudah dikenalnya. Gurov hampir memanggil anjing itu, tetapi jantungnya mulai berdebar kencang, dan dalam kegembiraannya ia tidak dapat mengingat nama anjing itu." },
+            { id: 117, mood: "Kecewa", icon: "grid", bgColor: "bg-stone-800", textColor: "text-stone-400", text: "Ia mondar-mandir, dan semakin membenci pagar abu-abu itu, dan sekarang ia berpikir dengan kesal bahwa Anna Sergeyevna telah melupakannya, dan mungkin sudah bersenang-senang dengan orang lain, dan itu sangat wajar bagi seorang wanita muda yang tidak punya pemandangan apa-apa untuk dilihat dari pagi hingga malam kecuali pagar sialan itu." },
+            { id: 118, mood: "Kecewa", icon: "frown", bgColor: "bg-stone-800", textColor: "text-stone-400", text: "Ia kembali ke kamar hotelnya dan duduk lama di sofa, tidak tahu harus berbuat apa, kemudian ia makan malam dan tidur siang yang panjang." },
+            { id: 119, mood: "Kecewa", icon: "frown", bgColor: "bg-stone-800", textColor: "text-stone-400", text: "\"Betapa bodoh dan mengkhawatirkannya ini!\" pikirnya ketika ia bangun dan melihat ke arah jendela yang gelap: hari sudah malam. \"Aku tidur dengan nyenyak untuk beberapa alasan. Apa yang harus kulakukan malam ini?\"" },
+            { id: 120, mood: "Kecewa", icon: "frown", bgColor: "bg-stone-800", textColor: "text-stone-400", text: "Ia duduk di tepi ranjang, yang ditutupi oleh selimut abu-abu murahan, seperti yang biasa terlihat di rumah sakit, dan ia mengejek dirinya sendiri dalam kejengkelannya:<br><br>\"Itulah akhir dari wanita dengan anjingnya... itulah akhir dari petualangan itu.... Kau berada dalam situasi yang menyulitkan....\"" },
+            { id: 121, mood: "Harapan", icon: "ticket", bgColor: "bg-blue-900", textColor: "text-blue-100", text: "Pagi itu di stasiun, sebuah poster dengan huruf besar-besar telah menarik perhatiannya. \"The Geisha\" akan dipertunjukkan untuk pertama kalinya. Ia teringat akan hal ini lalu pergi ke teater.<br><br>\"Sangat mungkin dia pergi ke pertunjukan perdana ini,\" pikirnya." },
+            { id: 122, mood: "Ramai", icon: "ticket", bgColor: "bg-amber-900", textColor: "text-amber-100", text: "Teater itu penuh. Seperti di semua teater provinsi, ada kabut di atas lampu gantung, galeri berisik dan gelisah; di barisan depan para pesolek lokal berdiri sebelum pertunjukan dimulai, dengan tangan di belakang punggung;" },
+            { id: 123, mood: "Ramai", icon: "ticket", bgColor: "bg-amber-900", textColor: "text-amber-100", text: "di boks Gubernur, putri Gubernur, mengenakan boa, duduk di kursi depan, sementara Gubernur sendiri mengintai secara diam-diam di balik tirai dengan hanya tangannya yang terlihat; orkestra butuh waktu lama untuk menyetem alat musiknya; tirai panggung bergoyang-goyang." },
+            { id: 124, mood: "Ramai", icon: "ticket", bgColor: "bg-amber-900", textColor: "text-amber-100", text: "Selama penonton masuk dan mengambil tempat duduk mereka, Gurov mengamati mereka dengan antusias.<br><br>Anna Sergeyevna juga datang." },
+            { id: 125, mood: "Tersentuh", icon: "ticket", bgColor: "bg-rose-950", textColor: "text-rose-100", text: "Ia duduk di barisan ketiga, dan ketika Gurov menatapnya, jantungnya mencelos, dan ia mengerti dengan jelas bahwa baginya di seluruh dunia tidak ada makhluk yang begitu dekat, begitu berharga, dan begitu penting baginya;" },
+            { id: 126, mood: "Tersentuh", icon: "ticket", bgColor: "bg-rose-950", textColor: "text-rose-100", text: "wanita ini, wanita kecil ini, yang sama sekali tidak luar biasa, tersesat di kerumunan provinsi, dengan lorgnette yang tidak mewah di tangannya, mengisi seluruh hidupnya sekarang, adalah kesedihan dan kebahagiaannya, satu-satunya kebahagiaan yang sekarang ia inginkan untuk dirinya sendiri, dan diiringi suara orkestra rendahan, serta biola-biola provinsi yang menyedihkan, ia berpikir betapa cantiknya dia. Ia berpikir dan melamun." },
+            { id: 127, mood: "Menilai", icon: "ticket", bgColor: "bg-zinc-900", textColor: "text-zinc-300", text: "Seorang pemuda dengan cambang kecil, tinggi dan agak membungkuk, datang bersama Anna Sergeyevna dan duduk di sampingnya; ia menundukkan kepalanya setiap kali melangkah dan seolah-olah terus-menerus membungkuk." },
+            { id: 128, mood: "Menilai", icon: "ticket", bgColor: "bg-zinc-900", textColor: "text-zinc-300", text: "Kemungkinan besar ini adalah suami yang di Yalta, dalam luapan perasaan pahit, pernah ia sebut sebagai seorang kacung. Dan memang ada sesuatu dalam sosoknya yang tinggi, cambangnya, dan sedikit kebotakan di kepalanya, sesuatu dari sikap patuh seorang kacung; senyumnya terkesan manis yang dibuat-buat, dan di lubang kancingnya ada semacam lencana pembeda seperti nomor urut pada pelayan." },
+            { id: 129, mood: "Gugup", icon: "alert-circle", bgColor: "bg-red-950", textColor: "text-red-100", text: "Selama jeda pertama sang suami pergi untuk merokok; wanita itu tetap sendirian di kursinya. Gurov, yang juga duduk di kursi deretan bawah, menghampirinya dan berkata dengan suara gemetar, dan senyum yang dipaksakan:<br><br>\"Selamat malam.\"" },
+            { id: 130, mood: "Gugup", icon: "alert-circle", bgColor: "bg-red-950", textColor: "text-red-100", text: "Wanita itu meliriknya lalu menjadi pucat, lalu meliriknya lagi dengan ngeri, seolah tak percaya pada matanya sendiri, dan mencengkeram erat kipas serta lorgnette di tangannya, jelas-jelas berjuang melawan dirinya sendiri agar tidak pingsan." },
+            { id: 131, mood: "Gugup", icon: "alert-circle", bgColor: "bg-red-950", textColor: "text-red-100", text: "Keduanya terdiam. Wanita itu duduk, ia berdiri, ketakutan oleh kebingungannya dan tidak berani duduk di sampingnya. Biola dan seruling mulai disetem. Gurov tiba-tiba merasa ketakutan; sepertinya semua orang di boks teater sedang menatap mereka." },
+            { id: 132, mood: "Panik", icon: "alert-circle", bgColor: "bg-stone-900", textColor: "text-stone-200", text: "Wanita itu bangkit dan pergi dengan cepat ke pintu; ia mengikutinya, dan keduanya berjalan tanpa arah menyusuri lorong-lorong, dan naik turun tangga, sementara sosok-sosok dalam seragam hukum, pendidikan, dan layanan sipil, semuanya memakai lencana, berkelebat di depan mata mereka." },
+            { id: 133, mood: "Panik", icon: "alert-circle", bgColor: "bg-stone-900", textColor: "text-stone-200", text: "Mereka menangkap sekilas wanita-wanita, mantel bulu yang tergantung pada pasak; draf angin berhembus mengenai mereka, membawa bau tembakau apek. Dan Gurov, yang jantungnya berdebar kencang, berpikir:<br><br>\"Oh, ya Tuhan! Mengapa orang-orang ini ada di sini dan orkestra ini!...\"" },
+            { id: 134, mood: "Panik", icon: "alert-circle", bgColor: "bg-stone-900", textColor: "text-stone-200", text: "Dan pada saat itu ia teringat bagaimana ketika ia melepas kepergian Anna Sergeyevna di stasiun, ia sempat berpikir bahwa semuanya telah usai dan mereka tidak akan pernah bertemu lagi. Tetapi alangkah jauhnya mereka dari kata usai!" },
+            { id: 135, mood: "Ketakutan", icon: "alert-circle", bgColor: "bg-gray-900", textColor: "text-gray-300", text: "Di tangga yang sempit dan suram, di atasnya tertulis \"Menuju Amfiteater,\" wanita itu berhenti.<br><br>\"Betapa kau sangat mengejutkanku!\" katanya, terengah-engah, masih pucat dan kewalahan. \"Oh, betapa kau mengejutkanku! Aku setengah mati. Kenapa kau datang? Kenapa?\"" },
+            { id: 136, mood: "Ketakutan", icon: "alert-circle", bgColor: "bg-gray-900", textColor: "text-gray-300", text: "\"Tapi mengertilah, Anna, tolong mengertilah...\" katanya tergesa-gesa dengan suara rendah. \"Aku mohon agar kau mengerti....\"" },
+            { id: 137, mood: "Sedih", icon: "alert-circle", bgColor: "bg-slate-800", textColor: "text-slate-300", text: "Wanita itu menatapnya dengan rasa takut, dengan permohonan, dengan cinta; ia menatapnya dalam-dalam, untuk menyimpan raut wajahnya lebih jelas di dalam ingatannya." },
+            { id: 138, mood: "Sedih", icon: "alert-circle", bgColor: "bg-slate-800", textColor: "text-slate-300", text: "\"Aku sangat tidak bahagia,\" lanjutnya, tidak memedulikan ucapan pria itu. \"Aku tidak memikirkan apa pun selain dirimu selama ini; aku hidup hanya dengan memikirkanmu. Dan aku ingin lupa, melupakanmu; tetapi kenapa, oh kenapa kau datang?\"" },
+            { id: 139, mood: "Gairah", icon: "alert-circle", bgColor: "bg-rose-950", textColor: "text-rose-200", text: "Di bordes tangga di atas mereka, dua anak sekolah sedang merokok dan melihat ke bawah, tetapi itu bukan hal yang dipedulikan oleh Gurov; ia menarik Anna Sergeyevna ke arahnya, dan mulai menciumi wajahnya, pipinya, dan tangannya." },
+            { id: 140, mood: "Shock", intensity: "high", icon: "alert-circle", bgColor: "bg-black", textColor: "text-white", text: "\"Apa yang kau lakukan, apa yang kau lakukan!\" serunya ngeri, mendorong pria itu menjauh." },
+            { id: 141, mood: "Shock", intensity: "high", icon: "alert-circle", bgColor: "bg-black", textColor: "text-white", text: "\"Kita gila. Pergilah hari ini; pergilah sekarang juga.... Aku memohon padamu demi semua yang suci, aku mohon padamu.... Ada orang yang datang ke arah sini!\"<br><br>Seseorang sedang menaiki tangga." },
+            { id: 142, mood: "Putus Asa", icon: "alert-circle", bgColor: "bg-stone-950", textColor: "text-stone-400", text: "\"Kau harus pergi,\" Anna Sergeyevna melanjutkan dengan berbisik. \"Kau dengar, Dmitri Dmitritch? Aku akan datang dan menemuimu di Moskow. Aku tidak pernah bahagia; aku sangat sengsara sekarang, dan aku tidak akan pernah, tidak akan pernah bahagia, tidak akan pernah!" },
+            { id: 143, mood: "Putus Asa", icon: "alert-circle", bgColor: "bg-stone-950", textColor: "text-stone-400", text: "Jangan membuatku menderita lebih jauh! Aku bersumpah akan datang ke Moskow. Tapi sekarang mari kita berpisah. Sayangku, priaku yang baik, kita harus berpisah!\"" },
+            { id: 144, mood: "Pahit", icon: "alert-circle", bgColor: "bg-zinc-900", textColor: "text-zinc-400", text: "Wanita itu meremas tangannya dan mulai turun dengan cepat, menoleh ke arahnya, dan dari matanya pria itu bisa melihat bahwa wanita itu benar-benar tidak bahagia. Gurov berdiri sebentar, mendengarkan, kemudian, ketika semua suara telah menghilang, ia mengambil mantelnya dan meninggalkan teater." },
+            { id: 145, mood: "Rahasia", icon: "key", bgColor: "bg-slate-900", textColor: "text-slate-300", text: "IV<br><br>Dan Anna Sergeyevna mulai datang menemuinya di Moskow. Dua atau tiga bulan sekali ia meninggalkan S——, memberi tahu suaminya bahwa ia akan berkonsultasi ke dokter terkait penyakit organ dalam—dan suaminya percaya padanya, namun juga tidak percaya." },
+            { id: 146, mood: "Rahasia", icon: "key", bgColor: "bg-slate-900", textColor: "text-slate-300", text: "Di Moskow ia menginap di hotel Slaviansky Bazaar, dan langsung mengutus seorang pria bertopi merah menemui Gurov. Gurov pergi menemuinya, dan tidak ada seorang pun di Moskow yang tahu tentang hal itu." },
+            { id: 147, mood: "Dingin", icon: "key", bgColor: "bg-blue-950", textColor: "text-blue-200", text: "Suatu ketika ia hendak pergi menemuinya dengan cara ini di suatu pagi musim dingin (pesuruh tersebut telah datang malam sebelumnya saat ia tidak ada). Bersamanya berjalan putrinya, yang ingin ia antar ke sekolah: letaknya searah. Salju turun dalam serpihan-serpihan basah yang besar." },
+            { id: 148, mood: "Dingin", icon: "key", bgColor: "bg-blue-950", textColor: "text-blue-200", text: "\"Suhunya tiga derajat di atas titik beku, tapi saljunya tetap turun,\" kata Gurov kepada putrinya. \"Pencairan es hanya terjadi di permukaan bumi; ada suhu yang sama sekali berbeda di ketinggian atmosfer yang lebih tinggi.\"<br><br>\"Lalu kenapa tidak ada badai petir di musim dingin, Ayah?\"<br><br>Ia juga menjelaskan hal itu." },
+            { id: 149, mood: "Introspektif", icon: "key", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "Ia berbicara, sambil terus berpikir bahwa ia akan pergi menemui wanita itu, dan tak ada satu jiwa pun yang tahu tentang hal itu, dan kemungkinan tidak akan pernah ada yang tahu." },
+            { id: 150, mood: "Introspektif", icon: "key", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "Ia punya dua kehidupan: satu, terbuka, dilihat dan diketahui oleh semua orang yang mau tahu, penuh dengan kebenaran yang relatif dan kepalsuan yang relatif, persis seperti kehidupan teman-teman dan kenalannya; dan satu lagi kehidupan yang berjalan secara rahasia." },
+            { id: 151, mood: "Introspektif", icon: "key", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "Dan karena suatu pertalian keadaan yang aneh dan mungkin tidak disengaja, segala sesuatu yang esensial, yang menarik dan berharga baginya, segala sesuatu di mana ia tulus dan tidak menipu dirinya sendiri, segala sesuatu yang menjadi inti hidupnya, tersembunyi dari orang lain;" },
+            { id: 152, mood: "Introspektif", icon: "key", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "dan segala sesuatu yang palsu di dalam dirinya, sarung tempat ia menyembunyikan diri untuk menutupi kebenaran—seperti, misalnya, pekerjaannya di bank, diskusinya di klub, omongannya tentang \"ras rendahan,\" kehadirannya bersama istrinya di acara-acara perayaan ulang tahun—semua itu terbuka." },
+            { id: 153, mood: "Introspektif", icon: "key", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "Dan ia menilai orang lain berdasarkan dirinya sendiri, tidak memercayai apa yang dilihatnya, dan selalu percaya bahwa setiap manusia memiliki kehidupannya yang nyata dan paling menarik di balik selubung kerahasiaan dan tabir malam." },
+            { id: 154, mood: "Introspektif", icon: "key", bgColor: "bg-zinc-800", textColor: "text-zinc-300", text: "Semua kehidupan pribadi didasarkan pada kerahasiaan, dan mungkin sebagian besar karena alasan itulah manusia beradab sangat cemas dan waspada agar privasi pribadi dihormati." },
+            { id: 155, mood: "Berdebar", icon: "droplet", bgColor: "bg-indigo-900", textColor: "text-indigo-100", text: "Setelah meninggalkan putrinya di sekolah, Gurov melanjutkan perjalanannya ke Slaviansky Bazaar. Ia melepas mantel bulunya di lantai bawah, naik ke atas, dan dengan pelan mengetuk pintu." },
+            { id: 156, mood: "Berdebar", icon: "droplet", bgColor: "bg-indigo-900", textColor: "text-indigo-100", text: "Anna Sergeyevna, mengenakan gaun abu-abu favoritnya, kelelahan karena perjalanan dan penantian yang mendebarkan, telah menunggunya sejak malam sebelumnya." },
+            { id: 157, mood: "Meluap-luap", icon: "droplet", bgColor: "bg-rose-900", textColor: "text-rose-100", text: "Ia tampak pucat; ia menatap Gurov, dan tidak tersenyum, dan pria itu baru saja melangkah masuk ketika wanita itu menjatuhkan diri ke dadanya. Ciuman mereka lambat dan lama, seolah-olah mereka sudah dua tahun tidak bertemu." },
+            { id: 158, mood: "Meluap-luap", icon: "droplet", bgColor: "bg-rose-900", textColor: "text-rose-100", text: "\"Nah, bagaimana kabarmu di sana?\" tanya Gurov. \"Ada berita apa?\"<br><br>\"Tunggu; aku akan memberitahumu langsung.... Aku tidak bisa bicara.\"" },
+            { id: 159, mood: "Tertekan", icon: "droplet", bgColor: "bg-stone-900", textColor: "text-stone-300", text: "Wanita itu tidak bisa bicara; ia menangis. Ia berpaling darinya, dan menekan saputangan ke matanya.<br><br>\"Biarkan dia menangis sepuasnya. Aku akan duduk dan menunggu,\" pikirnya, lalu ia duduk di sebuah kursi berlengan." },
+            { id: 160, mood: "Tertekan", icon: "droplet", bgColor: "bg-stone-900", textColor: "text-stone-300", text: "Kemudian ia membunyikan bel dan meminta teh dibawakan untuknya, dan sementara ia minum teh, wanita itu tetap berdiri di dekat jendela memunggunginya." },
+            { id: 161, mood: "Tertekan", icon: "droplet", bgColor: "bg-stone-900", textColor: "text-stone-300", text: "Ia menangis karena emosi, karena kesadaran menyedihkan bahwa kehidupan mereka sangat sulit bagi mereka berdua; mereka hanya bisa bertemu secara diam-diam, menyembunyikan diri dari orang-orang layaknya pencuri! Tidakkah hidup mereka hancur?" },
+            { id: 162, mood: "Tertekan", icon: "droplet", bgColor: "bg-stone-900", textColor: "text-stone-300", text: "\"Ayo, berhentilah!\" katanya.<br><br>Jelas baginya bahwa cinta mereka ini tidak akan segera berakhir, bahwa ia tidak bisa melihat kapan ujungnya. Anna Sergeyevna menjadi semakin terikat padanya." },
+            { id: 163, mood: "Tertekan", icon: "droplet", bgColor: "bg-stone-900", textColor: "text-stone-300", text: "Ia memujanya, dan tidak terpikirkan untuk mengatakan padanya bahwa suatu saat hubungan ini pasti akan berakhir; lagipula, wanita itu tidak akan percaya!" },
+            { id: 164, mood: "Kontemplatif", icon: "user", bgColor: "bg-slate-800", textColor: "text-slate-200", text: "Ia menghampiri wanita itu dan memegang bahunya untuk mengucapkan sesuatu yang penuh kasih sayang dan menghibur, dan pada saat itu ia melihat dirinya sendiri di cermin." },
+            { id: 165, mood: "Kontemplatif", icon: "user", bgColor: "bg-slate-800", textColor: "text-slate-200", text: "Rambutnya sudah mulai memutih. Dan rasanya aneh baginya bahwa ia telah menjadi jauh lebih tua, jauh lebih bersahaja selama beberapa tahun terakhir. Bahu tempat tangannya bersandar terasa hangat dan bergetar." },
+            { id: 166, mood: "Kontemplatif", icon: "user", bgColor: "bg-slate-800", textColor: "text-slate-200", text: "Ia merasakan belas kasihan pada kehidupan ini, yang masih begitu hangat dan cantik, tetapi mungkin sudah tidak jauh dari titik di mana ia akan memudar dan layu seperti kehidupannya sendiri." },
+            { id: 167, mood: "Kontemplatif", icon: "user", bgColor: "bg-slate-800", textColor: "text-slate-200", text: "Mengapa wanita ini sangat mencintainya? Ia selalu tampak berbeda di mata wanita dari sosok aslinya, dan mereka tidak mencintai dirinya apa adanya, melainkan mencintai pria yang diciptakan oleh imajinasi mereka, yang telah mereka cari dengan penuh semangat sepanjang hidup mereka; dan kemudian, ketika mereka menyadari kesalahan mereka, mereka tetap mencintainya." },
+            { id: 168, mood: "Kontemplatif", icon: "user", bgColor: "bg-slate-800", textColor: "text-slate-200", text: "Dan tidak ada satu pun dari mereka yang bahagia bersamanya. Waktu berlalu, ia telah berkenalan dengan mereka, berhubungan baik dengan mereka, berpisah, tetapi ia belum pernah jatuh cinta sekalipun; Anda bisa menyebutnya apa saja, tapi bukan cinta." },
+            { id: 169, mood: "Shock", intensity: "high", icon: "heart", bgColor: "bg-black", textColor: "text-white", text: "Dan barulah sekarang, saat kepalanya sudah beruban, ia benar-benar jatuh cinta—untuk pertama kalinya dalam hidupnya." },
+            { id: 170, mood: "Penuh Cinta", icon: "heart", bgColor: "bg-rose-950", textColor: "text-rose-100", text: "Anna Sergeyevna dan Gurov saling mencintai seperti dua orang yang sangat dekat dan sedarah, seperti suami dan istri, seperti sahabat yang saling mengasihi;" },
+            { id: 171, mood: "Penuh Cinta", icon: "heart", bgColor: "bg-rose-950", textColor: "text-rose-100", text: "bagi mereka tampaknya takdir itu sendiri telah memperuntukkan mereka satu sama lain, dan mereka tidak bisa mengerti mengapa Gurov punya istri dan Anna punya suami; rasanya seolah-olah mereka adalah sepasang burung pengembara yang tertangkap dan dipaksa untuk hidup di kandang yang berbeda." },
+            { id: 172, mood: "Penuh Cinta", icon: "heart", bgColor: "bg-rose-950", textColor: "text-rose-100", text: "Mereka saling memaafkan atas hal-hal yang mereka sesali di masa lalu, mereka memaafkan segalanya di masa sekarang, dan merasa bahwa cinta mereka ini telah mengubah mereka berdua." },
+            { id: 173, mood: "Penuh Cinta", icon: "heart", bgColor: "bg-rose-950", textColor: "text-rose-100", text: "Pada saat-saat depresi di masa lalu, ia selalu menghibur dirinya dengan argumen-argumen apa pun yang muncul di benaknya, tetapi sekarang ia tidak lagi peduli dengan argumen; ia merasakan belas kasih yang mendalam, ia ingin menjadi tulus dan lembut...." },
+            { id: 174, mood: "Harapan", icon: "route", bgColor: "bg-amber-900", textColor: "text-amber-100", text: "\"Jangan menangis, sayangku,\" ucapnya. \"Kau sudah menangis; sudahlah.... Mari kita bicara sekarang, mari kita pikirkan sebuah rencana.\"" },
+            { id: 175, mood: "Harapan", icon: "route", bgColor: "bg-amber-900", textColor: "text-amber-100", text: "Kemudian mereka menghabiskan waktu lama untuk berunding, berbicara tentang cara menghindari perlunya kerahasiaan, tipu daya, dan keharusan untuk tinggal di kota yang berbeda tanpa bertemu satu sama lain untuk waktu yang lama. Bagaimana mereka bisa bebas dari belenggu yang tak tertahankan ini?" },
+            { id: 176, mood: "Berat", icon: "route", bgColor: "bg-stone-900", textColor: "text-stone-300", text: "\"Bagaimana? Bagaimana?\" tanyanya, mencengkeram kepalanya. \"Bagaimana?\"" },
+            { id: 177, mood: "Kenyataan", icon: "route", bgColor: "bg-slate-900", textColor: "text-slate-300", text: "Dan seolah-olah sebentar lagi solusinya akan ditemukan, dan kemudian kehidupan yang baru dan indah akan dimulai; dan jelas bagi mereka berdua bahwa mereka masih memiliki jalan yang panjang, sangat panjang, dan bahwa bagian yang paling rumit dan sulit baru saja dimulai." },
+            { id: 178, isEndingPage: true, mood: "Selesai", bgColor: "bg-gray-950", textColor: "text-white" }
+        ];
+
+        // =========================================================================
+        // === LOGIKA APLIKASI UTAMA ===
+        // =========================================================================
+
+        let flattenedStory = []; 
+        let audioCtx = null;
+        let currentIndex = 0, isFading = false, isMenuOpen = false, isAutoFont = true; 
+        let currentRatio = CONFIG.defaultRatio, currentFontSize = CONFIG.defaultFontSize;
+        let currentVolume = 1.0;
+        let currentIconPos = '50%'; 
+        let touchStartX = null, touchStartY = null;
+
+        const initAudio = () => {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        };
+
+        const playWhooshSound = () => {
+            if (!audioCtx || currentVolume === 0) return;
+            const bufferSize = audioCtx.sampleRate * 0.15; 
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                const envelope = Math.sin((i / bufferSize) * Math.PI);
+                data[i] = (Math.random() * 2 - 1) * envelope;
+            }
+            
+            const noiseSource = audioCtx.createBufferSource();
+            noiseSource.buffer = buffer;
+            
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(800, audioCtx.currentTime); 
+            filter.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.15);
+            
+            const gainNode = audioCtx.createGain();
+            gainNode.gain.setValueAtTime(0.04 * currentVolume, audioCtx.currentTime); 
+
+            noiseSource.connect(filter);
+            filter.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            noiseSource.start();
+        };
+
+        function changeVolume(val) {
+            currentVolume = val / 100;
+            document.getElementById('volume-label').innerText = `${val}%`;
+            initAudio();
+            playWhooshSound();
+        }
+
+        // --- SISTEM STRIPES 3D DINAMIS ---
+        function initStripes() {
+            const container = document.getElementById('layer-stripes');
+            if (!container) return;
+            for(let i = 0; i < 10; i++) {
+                const stripe = document.createElement('div');
+                stripe.className = 'absolute transition-all duration-[1.5s] ease-in-out origin-center pointer-events-none stripe-item';
+                stripe.style.top = '-50%';
+                stripe.style.height = '200%'; 
+                stripe.style.opacity = '0';
+                container.appendChild(stripe);
+            }
+        }
+
+        function updateStripes(mood) {
+            let color1, color2;
+            if (["Kelam", "Suram", "Tragis", "Pucat Pasi", "Penyesalan Mendalam", "Putus Asa", "Hampa", "Terisolasi", "Pahit", "Muram"].includes(mood)) {
+                color1 = 'rgba(225, 29, 72, 0.1)'; 
+                color2 = 'rgba(255, 255, 255, 0.05)'; 
+            } else if (["Tegang", "Amarah Tertahan", "Sindiran Tajam", "Menohok", "Kritis", "Mengejutkan", "Shock", "Gelisah", "Muak"].includes(mood)) {
+                color1 = 'rgba(250, 204, 21, 0.15)'; 
+                color2 = 'rgba(239, 68, 68, 0.1)'; 
+            } else if (["Nostalgik", "Reflektif", "Mengenang", "Melankolis", "Sedih", "Firasat Buruk", "Introspektif", "Tertekan", "Kontemplatif"].includes(mood)) {
+                color1 = 'rgba(147, 197, 253, 0.08)'; 
+                color2 = 'rgba(167, 139, 250, 0.08)'; 
+            } else if (["Satir", "Sombong", "Satir Komedik", "Konyol", "Semangat", "Menggebu", "Megah", "Menuntut", "Bergairah", "Impulsif", "Penuh Cinta", "Menggoda", "Harapan"].includes(mood)) {
+                color1 = 'rgba(244, 114, 182, 0.1)'; 
+                color2 = 'rgba(251, 191, 36, 0.1)'; 
+            } else { 
+                color1 = 'rgba(255, 255, 255, 0.04)'; 
+                color2 = 'rgba(0, 0, 0, 0.15)';
+            }
+
+            const stripes = document.querySelectorAll('.stripe-item');
+            const numStripes = Math.floor(Math.random() * 10) + 1; 
+
+            stripes.forEach((stripe, i) => {
+                if (i < numStripes) {
+                    const isColor1 = Math.random() > 0.5;
+                    stripe.style.backgroundColor = isColor1 ? color1 : color2;
+                    
+                    const width = 50 + Math.random() * 300; 
+                    const left = -20 + Math.random() * 120; 
+                    
+                    const rotZ = -40 + Math.random() * 80; 
+                    const rotY = -30 + Math.random() * 60; 
+                    const rotX = -20 + Math.random() * 40; 
+                    const transZ = -400 + Math.random() * 500; 
+
+                    stripe.style.width = `${width}px`;
+                    stripe.style.left = `${left}%`;
+                    stripe.style.transform = `translateZ(${transZ}px) rotateX(${rotX}deg) rotateY(${rotY}deg) rotateZ(${rotZ}deg)`;
+                    stripe.style.opacity = '1';
+                } else {
+                    stripe.style.opacity = '0';
+                    stripe.style.transform = `translateZ(0px) rotateZ(0deg)`;
+                }
+            });
+        }
+
+        function hideStripes() {
+            const stripes = document.querySelectorAll('.stripe-item');
+            stripes.forEach(stripe => { stripe.style.opacity = '0'; });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initStripes(); 
+            
+            storyData.forEach(scene => {
+                flattenedStory.push(scene);
+            });
+
+            applyRatio();
+            updateBackground(flattenedStory[currentIndex]);
+            updateSceneData(flattenedStory[currentIndex], true); 
+            setTimeout(() => {
+                const container = document.getElementById('story-container');
+                if (container) { container.classList.remove('opacity-0', 'scale-95'); container.classList.add('opacity-100', 'scale-100'); }
+            }, 100);
+            window.addEventListener('resize', () => { if (isAutoFont && !isFading) applyAutoFont(); });
+        });
+
+        function updateBackground(scene) {
+            const bgLayer = document.getElementById('layer-bg');
+            if (bgLayer && scene && scene.bgColor) bgLayer.className = `absolute inset-0 transition-colors duration-[1.5s] ease-in-out ${scene.bgColor} idle-zoom origin-center`;
+        }
+
+        function applyRatio() {
+            const container = document.getElementById('story-container');
+            if (!container) return;
+            container.className = 'relative bg-black shadow-2xl overflow-hidden cursor-pointer transition-all duration-1000 opacity-100 scale-100 flex-shrink-0';
+            if (currentRatio === '1:1') container.classList.add('w-full', 'max-w-md', 'aspect-[4/5]', 'sm:aspect-square', 'rounded-2xl');
+            else if (currentRatio === '9:16') container.classList.add('w-full', 'max-w-sm', 'aspect-[9/16]', 'rounded-2xl');
+            else if (currentRatio === '16:9') container.classList.add('w-full', 'max-w-3xl', 'aspect-video', 'rounded-2xl');
+            else if (currentRatio === 'fleksibel') { container.classList.add('w-full', 'h-[100dvh]', 'max-w-none'); document.body.classList.remove('p-4'); }
+            if(currentRatio !== 'fleksibel') document.body.classList.add('p-4');
+            setTimeout(() => { if (isAutoFont && !isFading) applyAutoFont(); }, 600);
+        }
+
+        function setRatio(ratio) { currentRatio = ratio; applyRatio(); closeMenu(); }
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) { document.documentElement.requestFullscreen().catch(err => console.log(err)); setRatio('fleksibel'); } 
+            else { if (document.exitFullscreen) document.exitFullscreen(); }
+            closeMenu();
+        }
+
+        function toggleMenu(e) {
+            if(e) e.stopPropagation(); initAudio(); isMenuOpen = !isMenuOpen;
+            const dropdown = document.getElementById('menu-dropdown');
+            if (dropdown) { if (isMenuOpen) dropdown.classList.remove('hidden'); else closeMenu(); }
+        }
+        function toggleAccordion(id) {
+            ['navigasi', 'rasio', 'ukuran', 'suara'].forEach(sec => {
+                const content = document.getElementById(`accordion-${sec}`), chevron = document.getElementById(`chevron-${sec}`);
+                if (sec === id) { if (content) content.classList.toggle('hidden'); if (chevron) chevron.classList.toggle('rotate-180'); } 
+                else { if (content) content.classList.add('hidden'); if (chevron) chevron.classList.remove('rotate-180'); }
+            });
+        }
+        function closeMenu() {
+            isMenuOpen = false; const dropdown = document.getElementById('menu-dropdown');
+            if (dropdown) dropdown.classList.add('hidden');
+            ['navigasi', 'rasio', 'ukuran', 'suara'].forEach(sec => {
+                const c = document.getElementById(`accordion-${sec}`), v = document.getElementById(`chevron-${sec}`);
+                if (c) c.classList.add('hidden'); if (v) v.classList.remove('rotate-180');
+            });
+        }
+
+        function toggleAutoFont() {
+            const toggleElement = document.getElementById('auto-font-toggle');
+            if (!toggleElement) return;
+            isAutoFont = toggleElement.checked;
+            const manualControls = document.getElementById('manual-font-controls');
+            if (isAutoFont) {
+                if (manualControls) { manualControls.style.opacity = '0.3'; manualControls.style.pointerEvents = 'none'; }
+                applyAutoFont();
+            } else {
+                if (manualControls) { manualControls.style.opacity = '1'; manualControls.style.pointerEvents = 'auto'; }
+                applyManualFontSize();
+            }
+        }
+        function applyAutoFont() {
+            const textContent = document.getElementById('text-content'), bounds = document.getElementById('text-container-bounds');
+            if (!textContent || !bounds) return;
+            let min = 12, max = 38, bestFit = min; 
+            textContent.style.transition = 'none';
+            const maxHeight = bounds.clientHeight - 4;
+            while (min <= max) {
+                let mid = Math.floor((min + max) / 2); textContent.style.fontSize = `${mid}px`;
+                if (textContent.scrollHeight <= maxHeight) { bestFit = mid; min = mid + 1; } 
+                else { max = mid - 1; }
+            }
+            textContent.style.fontSize = `${bestFit}px`;
+            requestAnimationFrame(() => { if (textContent) textContent.style.transition = 'all 0.5s cubic-bezier(0.25, 1, 0.5, 1)'; });
+        }
+        function changeFontSize(delta) {
+            const input = document.getElementById('font-input');
+            if (!input) return; let val = parseInt(input.value) || currentFontSize;
+            val = Math.max(10, Math.min(60, val + delta)); input.value = val;
+        }
+        function applyManualFontSize() {
+            const input = document.getElementById('font-input');
+            if (!input) return; let val = parseInt(input.value);
+            if (!isNaN(val) && val >= 10 && val <= 60) {
+                currentFontSize = val; const textDiv = document.getElementById('text-content');
+                if (textDiv) { textDiv.style.transition = 'all 0.5s cubic-bezier(0.25, 1, 0.5, 1)'; textDiv.style.fontSize = `${currentFontSize}px`; }
+            } else input.value = currentFontSize;
+        }
+        function resetFontSize() {
+            currentFontSize = CONFIG.defaultFontSize; const input = document.getElementById('font-input');
+            if (input) input.value = currentFontSize; applyManualFontSize();
+        }
+
+        function handleJump() { const input = document.getElementById('jump-input'); if (!input) return; const val = input.value; const page = parseInt(val) - 1; if (!isNaN(page)) goToPage(page); }
+        function goToPage(index) {
+            if (index >= 0 && index < flattenedStory.length && !isFading) {
+                const direction = index > currentIndex ? 1 : -1;
+                transitionTo(index, direction); closeMenu();
+                const input = document.getElementById('jump-input'); if (input) input.value = '';
+            }
+        }
+
+        function transitionTo(index, direction) {
+            if (isFading) return;
+            isFading = true;
+
+            initAudio();
+            playWhooshSound();
+            
+            const currentScene = flattenedStory[currentIndex];
+            const nextScene = flattenedStory[index];
+            const isGoingToOrFromCover = (currentScene && (currentScene.isTitlePage || currentScene.isEndingPage)) || (nextScene && (nextScene.isTitlePage || nextScene.isEndingPage));
+            
+            const isSameMood = !isGoingToOrFromCover && currentScene && nextScene && (currentScene.mood === nextScene.mood);
+            const isSameIcon = !isGoingToOrFromCover && currentScene && nextScene && (currentScene.icon === nextScene.icon);
+            const animateIcon = !isGoingToOrFromCover && (!isSameMood || !isSameIcon);
+
+            const wrapper = document.getElementById('content-wrapper');
+            const textLayer = document.getElementById('layer-text');
+            const overlayLayer = document.getElementById('layer-overlay');
+            const iconOut = document.getElementById('icon-outgoing');
+            const iconIn = document.getElementById('icon-incoming');
+            
+            let outTextClass = direction > 0 ? 'out-left-text' : 'out-right-text';
+            let inTextClass = direction > 0 ? 'in-right-text' : 'in-left-text';
+            
+            let iconOutAnim = '', iconInAnim = '';
+            let transitionWait = 350; 
+
+            if (!isSameMood && currentScene && nextScene && !isGoingToOrFromCover) {
+                const mood = nextScene.mood, intensity = nextScene.intensity || "normal";
+                
+                if (["Kelam", "Suram", "Tragis", "Pucat Pasi", "Penyesalan Mendalam", "Putus Asa", "Hampa", "Terisolasi", "Pahit", "Muram"].includes(mood)) {
+                    outTextClass = 'out-mood-dark'; inTextClass = 'in-mood-dark';
+                    iconOutAnim = 'icon-dark-out'; iconInAnim = 'icon-dark-in'; transitionWait = 600;
+                } else if (["Tegang", "Amarah Tertahan", "Sindiran Tajam", "Menohok", "Kritis", "Mengejutkan", "Shock", "Gelisah", "Muak"].includes(mood) || intensity === "high") {
+                    if (intensity === "high") {
+                        outTextClass = 'out-mood-shake'; inTextClass = 'in-mood-shake';
+                        iconOutAnim = 'icon-smash-out'; iconInAnim = 'icon-smash-in'; transitionWait = 400;
+                    } else {
+                        outTextClass = 'out-mood-blur'; inTextClass = 'in-mood-blur';
+                        iconOutAnim = 'icon-smash-out'; iconInAnim = 'icon-smash-in'; transitionWait = 450;
+                    }
+                } else if (["Nostalgik", "Reflektif", "Mengenang", "Melankolis", "Sedih", "Firasat Buruk", "Introspektif", "Tertekan", "Kontemplatif"].includes(mood)) {
+                    outTextClass = 'out-mood-blur'; inTextClass = 'in-mood-blur';
+                    iconOutAnim = 'icon-morph-out'; iconInAnim = 'icon-morph-in'; transitionWait = 500;
+                } else if (["Satir", "Sombong", "Satir Komedik", "Konyol", "Semangat", "Menggebu", "Megah", "Menuntut", "Bergairah", "Impulsif", "Penuh Cinta", "Menggoda", "Harapan"].includes(mood)) {
+                    outTextClass = 'out-mood-slide'; inTextClass = 'in-mood-slide';
+                    iconOutAnim = 'icon-morph-out'; iconInAnim = 'icon-morph-in'; transitionWait = 450;
+                } else {
+                    outTextClass = 'out-mood-slide'; inTextClass = 'in-mood-slide';
+                    iconOutAnim = direction > 0 ? 'icon-push-out-left' : 'icon-push-out-right';
+                    iconInAnim = direction > 0 ? 'icon-push-in-right' : 'icon-push-in-left'; transitionWait = 400;
+                }
+            } else if (isSameMood) {
+                iconOutAnim = direction > 0 ? 'icon-push-out-left' : 'icon-push-out-right';
+                iconInAnim = direction > 0 ? 'icon-push-in-right' : 'icon-push-in-left'; 
+                transitionWait = 300; 
+            }
+
+            // ANIMATE OUT
+            if (currentScene && currentScene.isTitlePage) {
+                if (overlayLayer) { overlayLayer.style.opacity = '0'; overlayLayer.style.transform = 'scale(0.95)'; }
+                transitionWait = 400;
+            } else if (currentScene && currentScene.isEndingPage) {
+                if (overlayLayer) { overlayLayer.style.opacity = '0'; overlayLayer.style.transform = 'scale(0.95)'; }
+                transitionWait = 400;
+            } else {
+                if (textLayer) textLayer.className = `absolute bottom-0 left-0 w-full h-[70%] px-6 sm:px-8 pb-10 pt-2 z-20 pointer-events-none layer-anim ${outTextClass}`;
+                
+                if (animateIcon && iconOut && iconIn && !nextScene.isTitlePage && !nextScene.isEndingPage) {
+                    const safeTextColor = nextScene.textColor ? nextScene.textColor : 'text-gray-100';
+                    iconIn.innerHTML = `<i data-lucide="${nextScene.icon}" class="${safeTextColor} w-10 h-10 sm:w-12 sm:h-12" stroke-width="1.5"></i>`;
+                    lucide.createIcons({root: iconIn});
+                    iconIn.className = `absolute inset-0 flex items-center justify-center transition-none ${iconInAnim}`;
+                    void iconIn.offsetWidth; 
+                    iconIn.className = `absolute inset-0 flex items-center justify-center icon-trans icon-center`;
+                    iconOut.className = `absolute inset-0 flex items-center justify-center icon-trans ${iconOutAnim}`;
+                }
+            }
+            
+            if (!isSameMood && nextScene) updateBackground(nextScene);
+
+            // DYNAMIC ICON POSITIONING & STRIPES - HANYA PINDAH JIKA MOOD BERUBAH ATAU DARI COVER
+            if (nextScene && !nextScene.isTitlePage && !nextScene.isEndingPage) {
+                if (!isSameMood || currentScene.isTitlePage || currentScene.isEndingPage) {
+                    updateStripes(nextScene.mood);
+                    
+                    const iconPosWrapper = document.getElementById('icon-position-wrapper');
+                    if (iconPosWrapper) {
+                        const positions = ['20%', '50%', '80%']; // Kiri, Tengah, Kanan
+                        const availablePositions = positions.filter(p => p !== currentIconPos);
+                        const newPos = availablePositions[nextScene.id % availablePositions.length];
+                        currentIconPos = newPos;
+                        
+                        iconPosWrapper.style.left = currentIconPos;
+                        iconPosWrapper.style.top = '50%'; // Selalu vertikal di tengah zona 30%
+                    }
+                }
+
+                const iconInner = document.getElementById('icon-inner');
+                if(iconInner) {
+                    const isDarkText = nextScene.textColor && (nextScene.textColor.includes('800') || nextScene.textColor.includes('900') || nextScene.textColor.includes('950'));
+                    iconInner.className = `idle-float p-5 sm:p-6 rounded-full ${isDarkText ? 'bg-white/30' : 'bg-black/30'} backdrop-blur-md shadow-lg transition-colors duration-[1s] overflow-hidden relative w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center`;
+                }
+            } else {
+                hideStripes();
+            }
+
+            setTimeout(() => {
+                currentIndex = index;
+                updateSceneData(nextScene, false);
+
+                if (nextScene && (nextScene.isTitlePage || nextScene.isEndingPage)) {
+                     if (overlayLayer) {
+                         overlayLayer.classList.remove('hidden');
+                         overlayLayer.style.opacity = '0';
+                         overlayLayer.style.transform = 'scale(0.95)';
+                     }
+                     requestAnimationFrame(() => {
+                         requestAnimationFrame(() => {
+                             if (overlayLayer) {
+                                 overlayLayer.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+                                 overlayLayer.style.opacity = '1';
+                                 overlayLayer.style.transform = 'scale(1)';
+                             }
+                             setTimeout(() => { isFading = false; }, 500); 
+                         });
+                     });
+                } else {
+                    if (overlayLayer) overlayLayer.classList.add('hidden');
+                    if (textLayer) {
+                        textLayer.classList.remove('hidden');
+                        textLayer.className = `absolute bottom-0 left-0 w-full h-[70%] px-6 sm:px-8 pb-10 pt-2 z-20 pointer-events-none layer-anim ${inTextClass}`;
+                    }
+
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => {
+                            if (textLayer) textLayer.className = `absolute bottom-0 left-0 w-full h-[70%] px-6 sm:px-8 pb-10 pt-2 z-20 pointer-events-none layer-anim state-visible`;
+                            setTimeout(() => { 
+                                if (animateIcon && iconOut && iconIn) {
+                                    iconOut.innerHTML = iconIn.innerHTML;
+                                    iconOut.className = 'absolute inset-0 flex items-center justify-center transition-none icon-center';
+                                    iconIn.className = 'absolute inset-0 flex items-center justify-center transition-none opacity-0';
+                                }
+                                isFading = false; 
+                            }, transitionWait); 
+                        });
+                    });
+                }
+            }, transitionWait); 
+        }
+
+        function updateSceneData(scene, isInitialLoad = false) {
+            const menuBtn = document.getElementById('menu-btn');
+            if (menuBtn) {
+                menuBtn.innerHTML = `${currentIndex + 1} / ${flattenedStory.length}`;
+                
+                let opacityCls = 'opacity-100';
+                if (scene.isTitlePage || scene.isEndingPage) {
+                    opacityCls = 'opacity-0 pointer-events-none';
+                } else if (currentIconPos === '80%') {
+                    opacityCls = 'opacity-10 hover:opacity-100';
+                }
+                
+                menuBtn.className = `bg-black/40 hover:bg-black/60 text-white/90 text-xs font-semibold tracking-widest px-4 py-2 rounded-full backdrop-blur-md transition-opacity duration-500 flex items-center justify-center shadow-lg border border-white/10 min-w-[3rem] ${opacityCls}`;
+            }
+            
+            const jumpInput = document.getElementById('jump-input');
+            if (jumpInput) jumpInput.max = flattenedStory.length;
+
+            const overlayLayer = document.getElementById('layer-overlay');
+            const textContent = document.getElementById('text-content');
+
+            if (scene.isTitlePage) {
+                if (isInitialLoad) hideStripes(); 
+                if (overlayLayer) {
+                    overlayLayer.innerHTML = `
+                        <h1 class="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-white mb-6 drop-shadow-2xl tracking-wide px-4 w-full leading-tight break-words" style="text-wrap: balance;">${scene.title}</h1>
+                        <div class="flex flex-col gap-2 opacity-90">
+                            <p class="text-lg font-medium text-amber-200/90">${scene.author}</p>
+                            <p class="text-sm text-gray-400">${scene.date}</p>
+                        </div>
+                        <div class="absolute bottom-12 flex flex-col items-center opacity-80">
+                            <p class="text-[12px] tracking-widest text-gray-300 mb-3">${scene.credits}</p>
+                            <div class="flex items-center gap-3">
+                                <img src="${CONFIG.logoUrl}" class="w-8 h-8 rounded-full object-cover border border-white/20 shadow-md" />
+                                <span class="text-lg font-medium text-white font-inter">${CONFIG.brandName}</span>
+                            </div>
+                        </div>`;
+                    overlayLayer.className = `absolute inset-0 z-30 flex flex-col items-center justify-center py-8 px-4 text-center bg-black/40 backdrop-blur-sm transition-all duration-500`;
+                    overlayLayer.classList.remove('hidden');
+                }
+                document.getElementById('layer-icon')?.classList.add('hidden');
+                document.getElementById('layer-text')?.classList.add('hidden');
+                
+            } else if (scene.isEndingPage) {
+                if (isInitialLoad) hideStripes();
+                if (overlayLayer) {
+                    overlayLayer.innerHTML = `
+                        <h2 class="text-3xl sm:text-4xl font-serif font-bold text-white mb-10 drop-shadow-2xl tracking-widest px-4 w-full break-words">Terima Kasih</h2>
+                        <div class="flex flex-col items-center gap-4 bg-white/5 p-8 rounded-3xl backdrop-blur-md border border-white/10 shadow-2xl transition-transform hover:scale-105 duration-500">
+                            <img src="${CONFIG.logoUrl}" class="w-20 h-20 rounded-full object-cover border-2 border-[#FFFFF0]/80 shadow-[0_0_20px_rgba(255,255,240,0.6)]" />
+                            <p class="text-xl font-bold text-amber-50 font-inter">${CONFIG.brandName}</p>
+                        </div>`;
+                    overlayLayer.className = `absolute inset-0 z-30 flex flex-col items-center justify-center py-8 px-4 text-center bg-transparent transition-all duration-500`;
+                    overlayLayer.classList.remove('hidden');
+                }
+                document.getElementById('layer-icon')?.classList.add('hidden');
+                document.getElementById('layer-text')?.classList.add('hidden');
+                
+            } else {
+                const safeTextColor = scene.textColor ? scene.textColor : 'text-gray-100';
+                document.getElementById('layer-icon')?.classList.remove('hidden');
+                
+                const outgoingIcon = document.getElementById('icon-outgoing');
+                const currentIconName = outgoingIcon.querySelector('i') ? outgoingIcon.querySelector('i').getAttribute('data-lucide') : '';
+                if (currentIconName !== scene.icon) {
+                    outgoingIcon.innerHTML = `<i data-lucide="${scene.icon}" class="${safeTextColor} w-10 h-10 sm:w-12 sm:h-12" stroke-width="1.5"></i>`;
+                    lucide.createIcons({root: outgoingIcon});
+                }
+                
+                if (isInitialLoad) {
+                    updateStripes(scene.mood);
+                    const iconPosWrapper = document.getElementById('icon-position-wrapper');
+                    if (iconPosWrapper) {
+                        const positions = ['20%', '50%', '80%'];
+                        currentIconPos = positions[scene.id % 3]; 
+                        iconPosWrapper.style.left = currentIconPos;
+                        iconPosWrapper.style.top = '50%';
+                        
+                        // Set Menu button transparency early if icon is on the right
+                        if (menuBtn && currentIconPos === '80%') {
+                            menuBtn.className = `bg-black/40 hover:bg-black/60 text-white/90 text-xs font-semibold tracking-widest px-4 py-2 rounded-full backdrop-blur-md transition-opacity duration-500 flex items-center justify-center shadow-lg border border-white/10 min-w-[3rem] opacity-10 hover:opacity-100`;
+                        }
+                    }
+                }
+
+                if (textContent) {
+                    let textStyle = `font-size: ${currentFontSize}px;`;
+                    let extraClass = 'font-serif-body'; 
+                    
+                    if (["Nostalgik", "Melankolis", "Sedih", "Putus Asa", "Introspektif", "Tertekan"].includes(scene.mood)) { textStyle += ` letter-spacing: 0.04em; line-height: 1.8;`; } 
+                    else if (["Tegang", "Amarah Tertahan", "Sindiran Tajam", "Tragis", "Mengejutkan", "Shock", "Gelisah", "Muak"].includes(scene.mood) || scene.intensity === "high") { textStyle += ` letter-spacing: -0.01em;`; extraClass += ' font-bold'; } 
+                    else { extraClass += ' font-medium'; }
+                    
+                    textContent.className = `leading-relaxed drop-shadow-md text-center w-full transition-all duration-500 ${safeTextColor} ${extraClass}`;
+                    textContent.style.cssText = textStyle;
+                    textContent.innerHTML = scene.text;
+                    
+                    if (isAutoFont) setTimeout(() => applyAutoFont(), 20);
+                }
+            }
+        }
+
+        // --- EVENT LISTENERS ---
+        const storyContainer = document.getElementById('story-container');
+        if (storyContainer) {
+            storyContainer.addEventListener('click', e => {
+                if (e.target.closest('button') || e.target.closest('#nav-menu-container') || e.target.tagName === 'INPUT' || e.target.tagName === 'LABEL') return;
+                initAudio();
+                if (isMenuOpen) { closeMenu(); return; }
+                const rect = e.currentTarget.getBoundingClientRect();
+                if (e.clientX - rect.left > rect.width / 2 && currentIndex < flattenedStory.length - 1) transitionTo(currentIndex + 1, 1);
+                else if (e.clientX - rect.left <= rect.width / 2 && currentIndex > 0) transitionTo(currentIndex - 1, -1);
+            });
+            storyContainer.addEventListener('touchstart', e => { 
+                initAudio();
+                touchStartX = e.touches[0].clientX; 
+                touchStartY = e.touches[0].clientY; 
+            }, {passive: true});
+            storyContainer.addEventListener('touchend', e => {
+                if (touchStartX === null || touchStartY === null) return;
+                const deltaX = touchStartX - e.changedTouches[0].clientX, deltaY = touchStartY - e.changedTouches[0].clientY;
+                if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 40) {
+                    if (deltaX > 0 && currentIndex < flattenedStory.length - 1) transitionTo(currentIndex + 1, 1);
+                    else if (deltaX < 0 && currentIndex > 0) transitionTo(currentIndex - 1, -1);
+                }
+                touchStartX = null; touchStartY = null;
+            });
+        }
+        window.addEventListener('keydown', e => {
+            if (document.activeElement.tagName === 'INPUT') return; 
+            initAudio();
+            if ((e.key === 'ArrowRight' || e.key === 'ArrowDown') && currentIndex < flattenedStory.length - 1) { e.preventDefault(); transitionTo(currentIndex + 1, 1); } 
+            else if ((e.key === 'ArrowLeft' || e.key === 'ArrowUp') && currentIndex > 0) { e.preventDefault(); transitionTo(currentIndex - 1, -1); }
+        });
+    </script>
+</body>
+</html>
